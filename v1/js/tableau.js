@@ -107,11 +107,12 @@
   /* ---------- Filtres du tableau de bord ---------- */
 
   // Applique les filtres globaux (sélecteurs, clics sur les graphiques) aux lignes d'un bloc.
-  function filtresGlobaux(lignes, colonnes, etat, ctx) {
+  // `sauf` : colonne dont on ignore les filtres (la période comparée ne doit pas être bornée par le filtre de date).
+  function filtresGlobaux(lignes, colonnes, etat, ctx, sauf) {
     var out = lignes;
     Object.keys(etat.selections).forEach(function (k) {
       var s = etat.selections[k];
-      if (!s || !colonnes[s.colonne]) { return; }
+      if (!s || !colonnes[s.colonne] || s.colonne === sauf) { return; }
       if (s.periode) {
         out = C.filtrer(out, [{ colonne: s.colonne, operateur: "periode", valeur: s.periode, du: s.du, au: s.au }], colonnes, ctx);
       } else if (s.valeurs && s.valeurs.length) {
@@ -119,7 +120,7 @@
       }
     });
     etat.croises.forEach(function (f) {
-      if (!colonnes[f.axe.colonne]) { return; }
+      if (!colonnes[f.axe.colonne] || f.axe.colonne === sauf) { return; }
       out = out.filter(function (r) {
         return C.clesAxe(r, f.axe, colonnes).some(function (k) { return String(k.cle) === String(f.cle); });
       });
@@ -423,7 +424,7 @@
     return { code: "vert", badge: "success", texte: lib.vert || "Conforme" };
   }
 
-  function indicateur(corps, b, lignes, t, ctx, toutes) {
+  function indicateur(corps, b, lignes, t, ctx, toutes, etat) {
     var f = fmt(b);
     var m = (b.mesures || [])[0] || { fonction: "nombre" };
     var v = C.agreger(lignes, m, t.colonnes, ctx);
@@ -434,7 +435,9 @@
     if (cmp.colonne && cmp.periode && t.colonnes[cmp.colonne]) {
       var pairs = { "annee": "annee-precedente", "mois": "mois-precedent" };
       var actuel = C.filtrer(lignes, [{ colonne: cmp.colonne, operateur: "periode", valeur: cmp.periode }], t.colonnes, ctx);
-      var avant = C.filtrer(toutes, [{ colonne: cmp.colonne, operateur: "periode", valeur: pairs[cmp.periode] || "annee-precedente" }], t.colonnes, ctx);
+      // La période précédente garde les autres filtres actifs (territoire, type…) : on compare ce qui est comparable.
+      var base = etat ? filtresGlobaux(toutes, t.colonnes, etat, ctx, cmp.colonne) : toutes;
+      var avant = C.filtrer(base, [{ colonne: cmp.colonne, operateur: "periode", valeur: pairs[cmp.periode] || "annee-precedente" }], t.colonnes, ctx);
       var va = C.agreger(actuel, m, t.colonnes, ctx), vp = C.agreger(avant, m, t.colonnes, ctx);
       h = "<p class=\"tb-kpi__valeur\">" + esc(C.format(va, f)) + "</p>" + (b.libelleValeur ? "<p class=\"tb-kpi__libelle\">" + esc(b.libelleValeur) + "</p>" : "");
       if (vp) {
@@ -536,7 +539,7 @@
     var toutes = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
     var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx) : toutes;
     var res;
-    if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes); }
+    if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes, opts.etat); }
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
     else {
       if (!lignes.length) { corps.innerHTML = "<p class=\"fr-text--sm tb-note\">Aucune donnée pour cette sélection.</p>"; return {}; }
