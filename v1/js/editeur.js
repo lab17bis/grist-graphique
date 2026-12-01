@@ -220,6 +220,8 @@
       if (o.combine) {
         h += choix(ch.concat(["forme"]), "Dessiner en", [["barres", "Barres"], ["lignes", "Courbe"]]);
         h += caseC(ch.concat(["axeDroit"]), "Sur un second axe, à droite", "Utile quand les unités diffèrent (par exemple nombre et moyenne).");
+        h += "<div class=\"ed-deux\">" + texte(ch.concat(["format", "unite"]), "Unité de cette mesure", { placeholder: "comme le graphique", aide: "Par exemple % pour les barres et rien pour la courbe : tapez « - » pour aucune unité." }) +
+          texte(ch.concat(["format", "decimales"]), "Décimales", { nombre: true, placeholder: "auto" }) + "</div>";
       }
     }
     return h;
@@ -325,6 +327,9 @@
     if (forme !== "jauge") {
       h += forme === "secteurs" || forme === "anneau" || forme === "carte-chaleur" ? caseInverse(ch.concat(["etiquettes"]), "Afficher les valeurs sur le graphique") : caseC(ch.concat(["etiquettes"]), "Afficher les valeurs sur le graphique");
       h += choix(ch.concat(["legende"]), "Légende", [["", "Automatique"], ["bas", "En bas"], ["haut", "En haut"], ["aucune", "Aucune"]]);
+    }
+    if (forme !== "jauge" && forme !== "nuage") {
+      h += texte(ch.concat(["libelles"]), "Libellés courts (facultatif)", { multiligne: true, lignes: 3, aide: "Une ligne par catégorie : libellé de la table = libellé affiché. Utile quand un choix est long (légende, étiquettes, axe)." });
     }
     h += choix(ch.concat(["palette"]), "Couleurs", T.PALETTES_LIBELLES, { defaut: "dsfr" });
     h += caseInverse(ch.concat(["couleursGrist"]), "Reprendre les couleurs des choix définies dans Grist");

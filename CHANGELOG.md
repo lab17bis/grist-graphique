@@ -2,6 +2,13 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-01 (lisibilité des graphiques)
+- Barres et courbe combinées : valeurs des barres à l'intérieur, valeurs de la courbe sur pastille blanche au-dessus ; les valeurs ne se chevauchent plus et les plus grandes ne sont plus coupées (marge en haut des axes).
+- Chaque mesure peut avoir sa propre unité et ses décimales (par exemple % sur les barres, rien sur la courbe) : valeurs, infobulles et axe de chaque côté.
+- Secteurs et anneau dans une tuile étroite : plus d'étiquettes tronquées autour du graphique, la légende devient une liste avec la valeur de chaque part.
+- Carte proportionnelle : les libellés passent à la ligne dans leur case.
+- Nouveau réglage « Libellés courts » : un libellé affiché à la place d'un choix long (légendes, étiquettes, axes), sans modifier la table.
+
 ## 2026-11-30 (comparaison avec la période précédente)
 - Correction : un indicateur « vs année précédente » comparait les chiffres filtrés (territoire, type…) à l'année précédente non filtrée, d'où des écarts trompeurs. La période précédente garde désormais les autres filtres actifs, sauf celui de la date comparée.
 

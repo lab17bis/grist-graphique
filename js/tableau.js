@@ -182,8 +182,25 @@
     if (b.pourcentage) { f.unite = "%"; if (f.decimales === undefined) { f.decimales = 0; } }
     return f;
   }
-  function etiquette(b, position) {
-    return { show: !!b.etiquettes, position: position || "top", fontFamily: POLICE, color: GRIS, formatter: function (p) { return C.format(Array.isArray(p.value) ? p.value[p.value.length - 1] : p.value, fmt(b)); } };
+  // Format d'une mesure : celui du graphique, surchargé par l'unité et les décimales propres à la mesure.
+  function fmtM(b, m) {
+    var f = fmt(b), mf = (m && m.format) || {};
+    if (mf.unite !== undefined && mf.unite !== "") { f.unite = mf.unite; }
+    if (mf.decimales !== undefined && mf.decimales !== "" && mf.decimales !== null) { f.decimales = mf.decimales; }
+    if (m && m.format && m.format.unite === "-") { f.unite = ""; }
+    return f;
+  }
+  // Libellés courts : « libellé de la table = libellé affiché », un par ligne.
+  function renommeur(b) {
+    var map = {};
+    String(b.libelles || "").split(/\n/).forEach(function (l) {
+      var i = l.indexOf("=");
+      if (i > 0 && l.slice(i + 1).trim()) { map[l.slice(0, i).trim()] = l.slice(i + 1).trim(); }
+    });
+    return function (x) { return Object.prototype.hasOwnProperty.call(map, x) ? map[x] : x; };
+  }
+  function etiquette(b, position, f) {
+    return { show: !!b.etiquettes, position: position || "top", fontFamily: POLICE, color: GRIS, formatter: function (p) { return C.format(Array.isArray(p.value) ? p.value[p.value.length - 1] : p.value, f || fmt(b)); } };
   }
 
   function axeLibelle(rot) {
@@ -191,7 +208,7 @@
   }
 
   function optionCategories(b, g, t) {
-    var f = fmt(b);
+    var f = fmt(b), ren = renommeur(b);
     var horizontal = b.forme === "barres-h";
     var empile = b.empile === "oui" || b.empile === "100";
     var noms = g.series.map(function (s) { return s.nom; });
@@ -200,13 +217,23 @@
     var colsCat = g.series.length === 1 && b.couleurParCategorie ? couleurs(b, g.categories.map(function (c) { return c.libelle; }), b.axe && b.axe.colonne, t) : null;
     var o = base(b);
     var catAxe = {
-      type: "category", data: g.categories.map(function (c) { return c.libelle; }),
+      type: "category", data: g.categories.map(function (c) { return ren(c.libelle); }),
       axisLabel: axeLibelle(!horizontal && g.categories.length > 8 ? 30 : 0), axisLine: { lineStyle: { color: "#929292" } }, axisTick: { alignWithLabel: true },
       inverse: horizontal, boundaryGap: b.forme !== "lignes" && b.forme !== "aires" ? true : false
     };
     var valAxes = [{ type: "value", name: b.titreAxe || "", nameTextStyle: { color: GRIS_CLAIR }, axisLabel: { color: GRIS_CLAIR, formatter: function (v) { return C.format(v, Object.assign({}, f, { compact: true })); } }, splitLine: { lineStyle: { color: TRAIT } }, max: b.empile === "100" ? 100 : undefined }];
-    var droit = b.forme === "combine" && (b.mesures || []).some(function (m) { return m.axeDroit; });
-    if (droit) { valAxes.push({ type: "value", position: "right", axisLabel: { color: GRIS_CLAIR }, splitLine: { show: false } }); }
+    var combine = b.forme === "combine";
+    var droit = combine && (b.mesures || []).some(function (m) { return m.axeDroit; });
+    if (combine) {
+      // Chaque axe prend l'unité de sa première mesure.
+      var mG = (b.mesures || []).filter(function (m) { return !(droit && m.axeDroit); })[0], mD = (b.mesures || []).filter(function (m) { return m.axeDroit; })[0];
+      var fG = fmtM(b, mG), fD = fmtM(b, mD);
+      valAxes[0].axisLabel.formatter = function (v) { return C.format(v, Object.assign({}, fG, { compact: true })); };
+      if (droit) { valAxes.push({ type: "value", position: "right", axisLabel: { color: GRIS_CLAIR, formatter: function (v) { return C.format(v, Object.assign({}, fD, { compact: true })); } }, splitLine: { show: false } }); }
+    } else if (droit) { valAxes.push({ type: "value", position: "right", axisLabel: { color: GRIS_CLAIR }, splitLine: { show: false } }); }
+    // Marge en haut de l'axe : les valeurs affichées au-dessus des plus grandes barres ne sont pas coupées.
+    if (b.etiquettes && !b.empile) { valAxes.forEach(function (a) { a.boundaryGap = [0, "12%"]; }); }
+    if (b.etiquettes && o.grid.top < 28) { o.grid.top = 28; }
     o.xAxis = horizontal ? valAxes : catAxe;
     o.yAxis = horizontal ? catAxe : valAxes;
     o.tooltip.trigger = "axis";
@@ -219,12 +246,15 @@
       var m = (b.mesures || [])[i] || {};
       var type = b.forme === "lignes" || b.forme === "aires" ? "line" : "bar";
       if (b.forme === "combine") { type = m.forme === "lignes" || (i > 0 && m.forme !== "barres") ? "line" : "bar"; }
+      var fm = combine ? fmtM(b, m) : f;
       var serie = {
         name: s.nom, type: type, data: s.valeurs.map(function (v, j) {
           return colsCat ? { value: v, itemStyle: { color: colsCat[j] } } : v;
         }),
         stack: empile && type === "bar" || (empile && b.forme === "aires") ? "pile" : undefined,
-        label: etiquette(b, horizontal ? "right" : (empile ? "inside" : "top")),
+        label: etiquette(b, horizontal ? "right" : (empile ? "inside" : (combine && type === "bar" ? "insideBottom" : "top")), fm),
+        labelLayout: { hideOverlap: true },
+        tooltip: combine ? { valueFormatter: function (v) { return C.format(v, fm); } } : undefined,
         emphasis: { focus: "series" },
         barMaxWidth: 56,
         yAxisIndex: droit && m.axeDroit && !horizontal ? 1 : 0
@@ -233,6 +263,10 @@
       if (type === "line") { serie.smooth = !!b.lisse; serie.symbolSize = 7; serie.connectNulls = true; }
       if (b.forme === "aires") { serie.areaStyle = { opacity: empile ? 0.85 : 0.25 }; }
       if (empile && b.etiquettes) { serie.label.color = "#fff"; }
+      if (combine && b.etiquettes) {
+        if (type === "bar") { serie.label.color = "#fff"; serie.label.fontWeight = 700; }
+        else { serie.label.distance = 10; serie.label.backgroundColor = "rgba(255,255,255,0.88)"; serie.label.padding = [1, 4]; serie.label.borderRadius = 3; serie.label.color = "#161616"; }
+      }
       return serie;
     });
     if (b.objectif !== undefined && b.objectif !== null && b.objectif !== "" && o.series[0]) {
@@ -241,14 +275,36 @@
     return o;
   }
 
+  // Secteurs et anneau dans une tuile étroite : pas d'étiquettes autour du graphique (elles seraient tronquées),
+  // une légende en liste sous le graphique, avec la valeur de chaque part.
+  function adapterParts(o, b, largeur) {
+    if (largeur >= 460 || !o.series || !o.series[0] || o.series[0].type !== "pie") { return o; }
+    var f = Object.assign({}, b.format || {}), fp = { unite: "%", decimales: f.decimales === undefined ? 0 : f.decimales };
+    var data = o.series[0].data || [];
+    var total = data.reduce(function (a, d) { return a + (d.value || 0); }, 0);
+    var anneau = b.forme === "anneau";
+    var se = Object.assign({}, o.series[0], { label: { show: false }, labelLine: { show: false }, radius: anneau ? ["32%", "52%"] : [0, "52%"], center: ["50%", "30%"] });
+    var c = Object.assign({}, o, { series: [se] });
+    c.legend = { show: b.legende !== "aucune", orient: "vertical", left: "center", bottom: 0, itemGap: 6, type: "plain",
+      textStyle: { fontFamily: POLICE, color: GRIS, width: Math.max(80, largeur - 90), overflow: "break" },
+      formatter: function (nom) {
+        var d = data.filter(function (x) { return x.name === nom; })[0];
+        if (!d) { return nom; }
+        return nom + " : " + (b.pourcentage ? C.format(total ? 100 * d.value / total : 0, fp) : C.format(d.value, f));
+      } };
+    if (o.title) { c.title = Object.assign({}, o.title, { top: "22%" }); }
+    return c;
+  }
+
   function optionParts(b, g, t) {
     // Les valeurs d'un graphique en parts restent des effectifs : le pourcentage n'est qu'un affichage (parts calculées sur le total).
     var f = Object.assign({}, b.format || {});
     var fp = { unite: "%", decimales: f.decimales === undefined ? 0 : f.decimales };
     var s = g.series[0] || { valeurs: [] };
+    var ren = renommeur(b);
     var libs = g.categories.map(function (c) { return c.libelle; });
     var cols = couleurs(b, libs, b.axe && b.axe.colonne, t);
-    var data = g.categories.map(function (c, i) { return { name: c.libelle, value: s.valeurs[i], itemStyle: { color: cols[i] } }; }).filter(function (d) { return d.value; });
+    var data = g.categories.map(function (c, i) { return { name: ren(c.libelle), value: s.valeurs[i], itemStyle: { color: cols[i] } }; }).filter(function (d) { return d.value; });
     var total = data.reduce(function (a, d) { return a + (d.value || 0); }, 0);
     var o = base(b);
     o.tooltip.trigger = "item";
@@ -260,7 +316,7 @@
     }
     if (b.forme === "treemap") {
       o.legend = { show: false };
-      o.series = [{ type: "treemap", data: data, roam: false, nodeClick: false, breadcrumb: { show: false }, top: 0, left: 0, right: 0, bottom: 0, label: { show: true, fontFamily: POLICE, formatter: function (p) { return p.name + "\n" + C.format(p.value, f); } }, itemStyle: { borderColor: "#fff", borderWidth: 2, gapWidth: 2 } }];
+      o.series = [{ type: "treemap", data: data, roam: false, nodeClick: false, breadcrumb: { show: false }, top: 0, left: 0, right: 0, bottom: 0, label: { show: true, fontFamily: POLICE, overflow: "break", lineOverflow: "truncate", formatter: function (p) { return p.name + "\n" + C.format(p.value, f); } }, upperLabel: { show: false }, itemStyle: { borderColor: "#fff", borderWidth: 2, gapWidth: 2 } }];
       return o;
     }
     var anneau = b.forme === "anneau";
@@ -551,7 +607,10 @@
       corps.appendChild(zone);
       var ch = global.echarts ? global.echarts.init(zone, null, { renderer: "svg", locale: "FR" }) : null;
       if (ch) {
-        ch.setOption(g.option);
+        if (["secteurs", "anneau"].indexOf(b.forme) >= 0) {
+          ch.__adapter = function () { return adapterParts(g.option, b, ch.getWidth()); };
+          ch.setOption(ch.__adapter());
+        } else { ch.setOption(g.option); }
         if (opts.surClic && b.axe && b.axe.colonne && ["nuage", "jauge", "carte-chaleur"].indexOf(b.forme) < 0) {
           ch.on("click", function (p) {
             var cats = (g.groupes && g.groupes.categories) || [];
@@ -729,7 +788,7 @@
       if (opts.surChangement) { opts.surChangement(etat); }
     }
 
-    function redimensionner() { graphiques.forEach(function (g) { g.resize(); }); }
+    function redimensionner() { graphiques.forEach(function (g) { g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }
     var minuterie = null;
     function surRedim() { clearTimeout(minuterie); minuterie = setTimeout(redimensionner, 120); }
     window.addEventListener("resize", surRedim);
