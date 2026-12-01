@@ -291,14 +291,21 @@
        {
         "fonction": "nombre",
         "libelle": "Demandes",
-        "forme": "barres"
+        "forme": "barres",
+        "format": {
+         "unite": "-"
+        }
        },
        {
         "fonction": "moyenne",
         "colonne": "Satisfaction",
         "libelle": "Satisfaction moyenne",
         "forme": "lignes",
-        "axeDroit": true
+        "axeDroit": true,
+        "format": {
+         "unite": "/ 5",
+         "decimales": 1
+        }
        }
       ],
       "hauteur": 260,

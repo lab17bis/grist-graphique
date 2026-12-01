@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-01 (carte proportionnelle, démonstration)
+- Carte proportionnelle : un mot n'est plus coupé au milieu dans une case étroite (retour à la ligne entre les mots, « … » sinon).
+- Démonstration : le graphique combiné montre l'unité par mesure (satisfaction « / 5 » sur l'axe de droite).
+
 ## 2026-12-01 (lisibilité des graphiques)
 - Barres et courbe combinées : valeurs des barres à l'intérieur, valeurs de la courbe sur pastille blanche au-dessus ; les valeurs ne se chevauchent plus et les plus grandes ne sont plus coupées (marge en haut des axes).
 - Chaque mesure peut avoir sa propre unité et ses décimales (par exemple % sur les barres, rien sur la courbe) : valeurs, infobulles et axe de chaque côté.

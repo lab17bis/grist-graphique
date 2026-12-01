@@ -316,7 +316,7 @@
     }
     if (b.forme === "treemap") {
       o.legend = { show: false };
-      o.series = [{ type: "treemap", data: data, roam: false, nodeClick: false, breadcrumb: { show: false }, top: 0, left: 0, right: 0, bottom: 0, label: { show: true, fontFamily: POLICE, overflow: "break", lineOverflow: "truncate", formatter: function (p) { return p.name + "\n" + C.format(p.value, f); } }, upperLabel: { show: false }, itemStyle: { borderColor: "#fff", borderWidth: 2, gapWidth: 2 } }];
+      o.series = [{ type: "treemap", data: data, roam: false, nodeClick: false, breadcrumb: { show: false }, top: 0, left: 0, right: 0, bottom: 0, label: { show: true, fontFamily: POLICE, overflow: "truncate", ellipsis: "…", lineHeight: 16, formatter: function (p) { var n = String(p.name); if (n.length > 14) { n = n.replace(/ +/g, "\n"); } return n + "\n" + C.format(p.value, f); } }, upperLabel: { show: false }, itemStyle: { borderColor: "#fff", borderWidth: 2, gapWidth: 2 } }];
       return o;
     }
     var anneau = b.forme === "anneau";
