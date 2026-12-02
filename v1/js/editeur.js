@@ -355,6 +355,7 @@
       h += colonne(ch.concat(["triListe"]), "Trier selon", b.table);
       h += choix(ch.concat(["ordreListe"]), "Ordre", [["desc", "Décroissant (plus récents, plus grands)"], ["asc", "Croissant"]], { defaut: "desc" });
       h += texte(ch.concat(["limite"]), "Nombre de lignes affichées", { nombre: true, placeholder: "10" });
+      h += caseInverse(ch.concat(["pastilles"]), "Afficher les colonnes de choix en pastilles colorées", "Reprend les couleurs définies dans Grist ; l'export CSV garde le texte.");
       return h;
     }
     if (b.mode === "mesures") {

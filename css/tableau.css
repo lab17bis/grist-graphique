@@ -64,3 +64,6 @@
 .tb-tri:hover { text-decoration: underline; }
 .tb-ecart--bon { color: #18753c; }
 .tb-ecart--mauvais { color: #ce0500; }
+
+/* Pastille d'un choix (colonne Choice/ChoiceList) : forme de badge DSFR, couleur de Grist */
+.tb-pastille { display: inline-block; padding: 0 .5rem; border-radius: .25rem; font-size: .75rem; line-height: 1.5rem; font-weight: 700; background: #eee; color: #161616; white-space: nowrap; margin: .0625rem 0; }

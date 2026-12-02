@@ -456,11 +456,23 @@
     };
   }
 
+  // Pastille d'une valeur de choix : couleur de remplissage définie dans Grist, texte noir ou blanc selon le meilleur contraste.
+  function pastille(valeur, fond) {
+    var texte = "";
+    if (couleurSure(fond)) { var cb = contrasteBlanc(fond); texte = cb >= 21 / cb ? "#fff" : "#161616"; }
+    return "<span class=\"tb-pastille\"" + (texte ? " style=\"background-color:" + fond + ";color:" + texte + "\"" : "") + ">" + esc(valeur) + "</span>";
+  }
+  function cellulePastilles(v, col) {
+    var vals = Array.isArray(v) ? (v[0] === "L" ? v.slice(1) : v) : (v === null || v === undefined || v === "" ? [] : [v]);
+    var coul = col.couleurs || {};
+    return { html: vals.map(function (x) { return pastille(x, coul[x]); }).join(" ") };
+  }
+
   function tableHtml(entetes, lignes, legende, totaux, texte) {
     var num = texte ? "" : " class=\"tb-num\"";
     return "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
       "<caption>" + esc(legende || "Données") + "</caption><thead><tr>" + entetes.map(function (h, i) { return "<th scope=\"col\"" + (i ? num : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      lignes.map(function (l) { return "<tr>" + l.map(function (v, i) { return i === 0 ? "<th scope=\"row\">" + esc(v) + "</th>" : "<td" + num + ">" + esc(v) + "</td>"; }).join("") + "</tr>"; }).join("") +
+      lignes.map(function (l) { return "<tr>" + l.map(function (v, i) { var h = v && v.html !== undefined ? v.html : esc(v); return i === 0 ? "<th scope=\"row\">" + h + "</th>" : "<td" + num + ">" + h + "</td>"; }).join("") + "</tr>"; }).join("") +
       "</tbody>" + (totaux ? "<tfoot><tr>" + totaux.map(function (v, i) { return i === 0 ? "<th scope=\"row\">" + esc(v) + "</th>" : "<td class=\"tb-num\"><strong>" + esc(v) + "</strong></td>"; }).join("") + "</tr></tfoot>" : "") +
       "</table></div></div></div></div>";
   }
@@ -625,7 +637,11 @@
         l.sort(function (a, c) { var x = a[b.triListe], y = c[b.triListe]; if (x === y) { return 0; } if (x === null || x === undefined) { return 1; } if (y === null || y === undefined) { return -1; } return (x < y ? -1 : 1) * (b.ordreListe === "asc" ? 1 : -1); });
       }
       var max = Number(b.limite) || 10;
-      var rows = l.slice(0, max).map(function (r) {
+      // Colonnes de choix : pastilles colorées (couleurs de Grist) à l'écran, texte simple dans l'export CSV.
+      var pastilles = b.pastilles !== false;
+      function avecPastilles(c) { var col = t.colonnes[c]; return pastilles && col && (col.type === "Choice" || col.type === "ChoiceList") && col.couleurs && Object.keys(col.couleurs).length; }
+      var brutes = l.slice(0, max);
+      var rows = brutes.map(function (r) {
         return cols.map(function (c) {
           var v = r[c], fam = C.famille(t.colonnes[c].type);
           if (fam === "date") { return C.formatDate(v); }
@@ -635,7 +651,8 @@
           return v === null || v === undefined ? "" : String(v);
         });
       });
-      corps.innerHTML = tableHtml(cols.map(function (c) { return libCol(t, c); }), rows, b.titre, null, true) + (l.length > max ? "<p class=\"fr-text--xs tb-note\">" + esc(max) + " lignes affichées sur " + esc(l.length) + ".</p>" : "");
+      var rowsHtml = rows.map(function (ligne, i) { return ligne.map(function (v, j) { return avecPastilles(cols[j]) ? cellulePastilles(brutes[i][cols[j]], t.colonnes[cols[j]]) : v; }); });
+      corps.innerHTML = tableHtml(cols.map(function (c) { return libCol(t, c); }), rowsHtml, b.titre, null, true) + (l.length > max ? "<p class=\"fr-text--xs tb-note\">" + esc(max) + " lignes affichées sur " + esc(l.length) + ".</p>" : "");
       return { entetes: cols.map(function (c) { return libCol(t, c); }), lignes: rows };
     }
     var x = C.croiser(lignes, { lignes: Object.assign({ moisDebut: ctx.moisDebut }, b.axe || {}), colonnes: b.series && b.series.colonne ? Object.assign({ moisDebut: ctx.moisDebut }, b.series) : null, mesure: (b.mesures || [])[0] }, t.colonnes, ctx);

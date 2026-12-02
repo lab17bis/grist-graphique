@@ -24,7 +24,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 - **Quatre types de blocs** :
   - **indicateur chiffré**, avec comparaison à la période précédente, objectif et barre de progression, petite courbe d'évolution ;
   - **graphique** ;
-  - **tableau** : croisé avec totaux, liste de lignes, ou **plusieurs mesures** (une colonne par mesure, avec sa condition propre, son unité, un écart au total au sens favorable réglable, une ligne de total calculée sur l'ensemble et un tri par clic sur les en-têtes) ;
+  - **tableau** : croisé avec totaux, liste de lignes (les colonnes de choix y prennent la forme de pastilles aux couleurs de Grist), ou **plusieurs mesures** (une colonne par mesure, avec sa condition propre, son unité, un écart au total au sens favorable réglable, une ligne de total calculée sur l'ensemble et un tri par clic sur les en-têtes) ;
   - **texte** de présentation ou de lecture.
 - **13 graphiques** : barres verticales ou horizontales (côte à côte, empilées, à 100 %), courbes, aires, barres et courbe combinées sur deux axes, secteurs, anneau avec total, entonnoir, carte proportionnelle, radar, carte de chaleur, nuage de points, jauge.
 - **Lisibilité** : chaque mesure d'un graphique combiné a sa propre unité et ses décimales (par exemple des % sur les barres, des jours sur la courbe), appliquées aux valeurs, aux infobulles et à l'axe. Les valeurs des barres et de la courbe ne se superposent pas. Dans une tuile étroite, secteurs et anneau passent en légende avec la valeur de chaque part. Les « libellés courts » (un `libellé=court` par ligne) remplacent un choix trop long dans les légendes, étiquettes et axes, sans modifier la table.
