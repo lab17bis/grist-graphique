@@ -217,6 +217,13 @@
     else if (fn === "taux") { h += "<div class=\"ed-encart\"><p class=\"fr-text--sm fr-mb-1w\">Part des lignes dont…</p>" + filtre(ch.concat(["condition"]), table) + "</div>"; }
     if (o.complet) {
       h += texte(ch.concat(["libelle"]), "Libellé dans la légende", { placeholder: C.libelleMesure(m, colonnesDe(table)) });
+      if (o.tableau) {
+        h += "<div class=\"ed-encart\"><p class=\"fr-text--sm fr-mb-1w\">Ne compter que les lignes dont… <span class=\"fr-hint-text\">(en plus des conditions du bloc ; facultatif)</span></p>" + filtre(ch.concat(["si"]), table) + "</div>";
+        h += "<div class=\"ed-deux\">" + texte(ch.concat(["format", "unite"]), "Unité de cette mesure", { placeholder: "comme le bloc", aide: "Tapez « - » pour aucune unité." }) +
+          texte(ch.concat(["format", "decimales"]), "Décimales", { nombre: true, placeholder: "auto" }) + "</div>";
+        h += caseC(ch.concat(["ecart"]), "Ajouter une colonne « Écart au total »", "Valeur de la ligne moins la valeur de la mesure sur l'ensemble des lignes filtrées. Le signe + ou − est écrit, la couleur vient en plus.", true);
+        if (m.ecart) { h += choix(ch.concat(["sens"]), "Sens favorable", [["hausse", "Une hausse est favorable (vert)"], ["baisse", "Une baisse est favorable (vert)"]], { defaut: "hausse" }); }
+      }
       if (o.combine) {
         h += choix(ch.concat(["forme"]), "Dessiner en", [["barres", "Barres"], ["lignes", "Courbe"]]);
         h += caseC(ch.concat(["axeDroit"]), "Sur un second axe, à droite", "Utile quand les unités diffèrent (par exemple nombre et moyenne).");
@@ -341,13 +348,21 @@
   }
 
   function formTableau(ch, b) {
-    var h = choix(ch.concat(["mode"]), "Type de tableau", [["croise", "Tableau croisé (calculs)"], ["liste", "Liste de lignes"]], { defaut: "croise" });
+    var h = choix(ch.concat(["mode"]), "Type de tableau", [["croise", "Tableau croisé (calculs)"], ["mesures", "Plusieurs mesures (une colonne par mesure)"], ["liste", "Liste de lignes"]], { defaut: "croise" });
     if (b.mode === "liste") {
       var cols = colonnesDe(b.table);
       h += cocheValeurs(ch.concat(["colonnesListe"]), "Colonnes affichées", Object.keys(cols));
       h += colonne(ch.concat(["triListe"]), "Trier selon", b.table);
       h += choix(ch.concat(["ordreListe"]), "Ordre", [["desc", "Décroissant (plus récents, plus grands)"], ["asc", "Croissant"]], { defaut: "desc" });
       h += texte(ch.concat(["limite"]), "Nombre de lignes affichées", { nombre: true, placeholder: "10" });
+      return h;
+    }
+    if (b.mode === "mesures") {
+      h += axeChamps(ch, b, "Une ligne par valeur de");
+      h += "<h4 class=\"fr-h6 ed-titre\">Mesures (une colonne chacune)</h4>" +
+        liste(ch.concat(["mesures"]), "", function (c2) { return mesure(c2, b.table, { complet: true, tableau: true }); }, { fonction: "nombre" }, "Ajouter une mesure");
+      h += formatChamps(ch);
+      h += caseInverse(ch.concat(["totaux"]), "Afficher la ligne de total");
       return h;
     }
     h += axeChamps(ch, b, "Une ligne par valeur de");

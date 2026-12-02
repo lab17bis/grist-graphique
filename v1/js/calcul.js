@@ -213,6 +213,8 @@
 
   function agreger(lignes, mesure, colonnes, ctx) {
     mesure = mesure || { fonction: "nombre" };
+    // « si » : condition propre à la mesure, en plus des conditions du bloc (ne compte que les lignes qui la vérifient).
+    if (mesure.si && mesure.si.colonne) { lignes = filtrer(lignes, [mesure.si], colonnes, ctx || {}); }
     var fn = mesure.fonction || "nombre";
     if (fn === "nombre") { return lignes.length; }
     if (fn === "taux") {
@@ -448,6 +450,20 @@
     return res;
   }
 
+  // Tableau à plusieurs mesures : une ligne par valeur de l'axe, une colonne par mesure.
+  // Renvoie { lignes: [{cle, libelle}], mesures: [m…], valeurs: [[v…]], total: [v…], ecarts: [[v|null…]] }.
+  // L'écart d'une case = sa valeur moins la valeur de la même mesure calculée sur toutes les lignes (le total).
+  function croiserMesures(lignes, opts, colonnes, ctx) {
+    var mesures = (opts.mesures && opts.mesures.length) ? opts.mesures : [{ fonction: "nombre" }];
+    var g = grouper(lignes, { axe: opts.lignes, mesures: mesures }, colonnes, ctx);
+    var total = mesures.map(function (m) { return agreger(lignes, m, colonnes, ctx); });
+    var valeurs = g.categories.map(function (_, i) { return g.series.map(function (s) { return s.valeurs[i]; }); });
+    var ecarts = valeurs.map(function (l) {
+      return l.map(function (v, j) { return mesures[j].ecart && typeof v === "number" && typeof total[j] === "number" ? v - total[j] : null; });
+    });
+    return { lignes: g.categories, mesures: mesures, valeurs: valeurs, total: total, ecarts: ecarts };
+  }
+
   /* ---------- Format ---------- */
 
   function format(v, f) {
@@ -466,6 +482,6 @@
     VIDE: VIDE, FONCTIONS: FONCTIONS, OPERATEURS: OPERATEURS, PERIODES: PERIODES, PAS_DATE: PAS_DATE,
     famille: famille, estVide: estVide, cles: cles, nombre: nombre, bornes: bornes, regrouperDate: regrouperDate,
     formatDate: formatDate, verifier: verifier, filtrer: filtrer, agreger: agreger, grouper: grouper,
-    croiser: croiser, libelleMesure: libelleMesure, format: format, clesAxe: clesAxe
+    croiser: croiser, croiserMesures: croiserMesures, libelleMesure: libelleMesure, format: format, clesAxe: clesAxe
   };
 })(typeof window !== "undefined" ? window : globalThis);

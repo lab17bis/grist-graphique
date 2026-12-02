@@ -532,7 +532,90 @@
     return { entetes: ["Mesure", "Valeur"], lignes: [[b.libelleValeur || C.libelleMesure(m, t.colonnes), C.format(v, f)]] };
   }
 
+  // Tri choisi par un clic sur un en-tête de colonne, par bloc (conservé quand les filtres changent).
+  var triMesures = {};
+  function ecartTexte(e, f) {
+    if (typeof e !== "number" || isNaN(e)) { return ""; }
+    return (e > 0 ? "+" : e < 0 ? "\u2212" : "") + C.format(Math.abs(e), f);
+  }
+  // Tableau à plusieurs mesures : une colonne par mesure (et, au choix, son écart au total), ligne de total, tri par clic.
+  function tableauMesures(corps, b, lignes, t, ctx) {
+    var ms = (b.mesures && b.mesures.length) ? b.mesures : [{ fonction: "nombre" }];
+    var x = C.croiserMesures(lignes, { lignes: Object.assign({ moisDebut: ctx.moisDebut }, b.axe || {}), mesures: ms }, t.colonnes, ctx);
+    var avecTotal = b.totaux !== false;
+    var cols = [];   // { cle, libelle, j, ecart }
+    ms.forEach(function (m, j) {
+      var lib = m.libelle || C.libelleMesure(m, t.colonnes);
+      cols.push({ cle: "m" + j, libelle: lib, j: j, ecart: false });
+      if (m.ecart) { cols.push({ cle: "e" + j, libelle: "Écart : " + lib, j: j, ecart: true }); }
+    });
+    var etiquette = libCol(t, (b.axe || {}).colonne) || "";
+    function valeur(i, c) { return c.ecart ? x.ecarts[i][c.j] : x.valeurs[i][c.j]; }
+    function texte(i, c) {
+      var f = fmtM(b, ms[c.j]);
+      return c.ecart ? ecartTexte(x.ecarts[i][c.j], f) : C.format(x.valeurs[i][c.j], f);
+    }
+    function classeEcart(i, c) {
+      var e = x.ecarts[i][c.j];
+      if (!c.ecart || typeof e !== "number" || Math.abs(e) < 1e-9) { return ""; }
+      var bon = (ms[c.j].sens === "baisse") ? e < 0 : e > 0;
+      return bon ? " tb-ecart--bon" : " tb-ecart--mauvais";
+    }
+    var cle = b.id || b.titre || "tableau";
+    var etat = triMesures[cle] = triMesures[cle] || { col: null, sens: "asc" };
+    function ordre() {
+      var idx = x.lignes.map(function (_, i) { return i; });
+      if (etat.col === null) { return idx; }
+      var c = cols.filter(function (k) { return k.cle === etat.col; })[0];
+      if (etat.col !== "lib" && !c) { etat.col = null; return idx; }
+      idx.sort(function (a, d) {
+        var u, v;
+        if (etat.col === "lib") { u = x.lignes[a].libelle; v = x.lignes[d].libelle; return String(u).localeCompare(String(v), "fr", { numeric: true }) * (etat.sens === "desc" ? -1 : 1); }
+        u = valeur(a, c); v = valeur(d, c);
+        var nu = typeof u !== "number" || isNaN(u), nv = typeof v !== "number" || isNaN(v);
+        if (nu || nv) { return nu && nv ? 0 : nu ? 1 : -1; }
+        return (u - v) * (etat.sens === "desc" ? -1 : 1);
+      });
+      return idx;
+    }
+    function entete(k, lib, num) {
+      var actif = etat.col === k;
+      var sens = actif ? (etat.sens === "desc" ? "descending" : "ascending") : "none";
+      var fleche = actif ? (etat.sens === "desc" ? " \u25BC" : " \u25B2") : "";
+      return "<th scope=\"col\" aria-sort=\"" + sens + "\"" + (num ? " class=\"tb-num\"" : "") + "><button type=\"button\" class=\"tb-tri\" data-tri=\"" + esc(k) + "\">" + esc(lib) + fleche +
+        "<span class=\"fr-sr-only\"> (trier" + (actif ? ", " + (etat.sens === "desc" ? "tri décroissant" : "tri croissant") : "") + ")</span></button></th>";
+    }
+    function dessiner() {
+      var o = ordre();
+      var h = "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
+        "<caption>" + esc(b.titre || "Données") + "</caption><thead><tr>" + entete("lib", etiquette || "Ligne", false) + cols.map(function (c) { return entete(c.cle, c.libelle, true); }).join("") + "</tr></thead><tbody>" +
+        o.map(function (i) {
+          return "<tr><th scope=\"row\">" + esc(x.lignes[i].libelle) + "</th>" + cols.map(function (c) { return "<td class=\"tb-num" + classeEcart(i, c) + "\">" + esc(texte(i, c)) + "</td>"; }).join("") + "</tr>";
+        }).join("") + "</tbody>" +
+        (avecTotal ? "<tfoot><tr><th scope=\"row\">Total</th>" + cols.map(function (c) {
+          return "<td class=\"tb-num\"><strong>" + (c.ecart ? "" : esc(C.format(x.total[c.j], fmtM(b, ms[c.j])))) + "</strong></td>";
+        }).join("") + "</tr></tfoot>" : "") + "</table></div></div></div></div>";
+      corps.innerHTML = h;
+      Array.prototype.forEach.call(corps.querySelectorAll("[data-tri]"), function (bt) {
+        bt.addEventListener("click", function () {
+          var k = bt.getAttribute("data-tri");
+          if (etat.col === k) { if (etat.sens === "asc") { etat.sens = "desc"; } else { etat.col = null; etat.sens = "asc"; } }
+          else { etat.col = k; etat.sens = "asc"; }
+          dessiner();
+          var nouveau = corps.querySelector("[data-tri=\"" + k + "\"]");
+          if (nouveau) { nouveau.focus(); }
+        });
+      });
+    }
+    dessiner();
+    var entetes = [etiquette].concat(cols.map(function (c) { return c.libelle; }));
+    var rows = x.lignes.map(function (lg, i) { return [lg.libelle].concat(cols.map(function (c) { return texte(i, c); })); });
+    if (avecTotal) { rows.push(["Total"].concat(cols.map(function (c) { return c.ecart ? "" : C.format(x.total[c.j], fmtM(b, ms[c.j])); }))); }
+    return { entetes: entetes, lignes: rows };
+  }
+
   function tableau(corps, b, lignes, t, ctx) {
+    if (b.mode === "mesures") { return tableauMesures(corps, b, lignes, t, ctx); }
     var f = fmt(b);
     if (b.mode === "liste") {
       var cols = (b.colonnesListe || []).filter(function (c) { return t.colonnes[c]; });

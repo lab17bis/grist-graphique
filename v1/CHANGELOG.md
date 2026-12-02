@@ -2,6 +2,14 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-02 (tableau à plusieurs mesures)
+- Bloc Tableau, nouveau type « Plusieurs mesures » : une ligne par valeur d'un regroupement, une colonne par mesure (nombre, somme, moyenne, médiane, taux…), chacune avec son libellé, son unité et ses décimales.
+- Chaque mesure peut avoir sa propre condition (« ne compter que les lignes dont… »), en plus des conditions du bloc.
+- Chaque mesure peut ajouter une colonne « Écart au total » : valeur de la ligne moins la valeur de la mesure sur l'ensemble des lignes filtrées, avec le signe + ou − écrit et une couleur (vert ou rouge) selon le sens favorable choisi.
+- Ligne de total calculée avec la même mesure sur l'ensemble des lignes (une moyenne globale, pas une somme de moyennes).
+- Tri par clic sur l'en-tête d'une colonne (croissant, décroissant, ordre d'origine), conservé quand les filtres changent.
+- Le tableau suit comme les autres blocs les filtres communs et le clic sur un graphique ; l'export CSV reprend ses colonnes.
+
 ## 2026-12-01 (carte proportionnelle, démonstration)
 - Carte proportionnelle : un mot n'est plus coupé au milieu dans une case étroite (retour à la ligne entre les mots, « … » sinon).
 - Démonstration : le graphique combiné montre l'unité par mesure (satisfaction « / 5 » sur l'axe de droite).

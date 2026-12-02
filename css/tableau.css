@@ -58,3 +58,9 @@
   .tb-filtres, .tb-outils, .tb-donnees summary, .fr-skiplinks, .tb-actifs { display: none !important; }
   .tb-bloc { break-inside: avoid; }
 }
+
+/* Tableau à plusieurs mesures : tri par clic et écart au total (signe écrit, couleur en renfort). */
+.tb-tri { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: inherit; }
+.tb-tri:hover { text-decoration: underline; }
+.tb-ecart--bon { color: #18753c; }
+.tb-ecart--mauvais { color: #ce0500; }

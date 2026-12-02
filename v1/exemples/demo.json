@@ -234,6 +234,42 @@
         "fonction": "nombre"
        }
       ]
+     },
+     {
+      "type": "tableau",
+      "mode": "mesures",
+      "table": "Demandes",
+      "titre": "Suivi par territoire",
+      "sousTitre": "Délai moyen et écart au délai moyen de l'ensemble",
+      "largeur": 12,
+      "axe": {
+       "colonne": "Territoire"
+      },
+      "mesures": [
+       {
+        "fonction": "nombre",
+        "libelle": "Demandes"
+       },
+       {
+        "fonction": "nombre",
+        "libelle": "Clôturées",
+        "si": {
+         "colonne": "Cloturee",
+         "operateur": "vrai"
+        }
+       },
+       {
+        "fonction": "moyenne",
+        "colonne": "Duree_jours",
+        "libelle": "Délai moyen",
+        "ecart": true,
+        "sens": "baisse",
+        "format": {
+         "unite": "j",
+         "decimales": 1
+        }
+       }
+      ]
      }
     ]
    },
