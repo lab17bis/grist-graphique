@@ -27,13 +27,19 @@
      {
       "id": "f1",
       "colonne": "Date_demande",
-      "libelle": "Période"
+      "libelle": "Période",
+      "correspondances": {
+       "Interventions": "Date_intervention"
+      }
      },
      {
       "id": "f2",
       "colonne": "Territoire",
       "libelle": "Territoire",
-      "libelleTous": "Tous les territoires"
+      "libelleTous": "Tous les territoires",
+      "correspondances": {
+       "Interventions": "Departement"
+      }
      },
      {
       "id": "f3",
@@ -270,6 +276,36 @@
         }
        }
       ]
+     },
+     {
+      "type": "indicateur",
+      "titre": "Participants aux interventions",
+      "table": "Interventions",
+      "largeur": 4,
+      "mesures": [
+       {
+        "fonction": "somme",
+        "colonne": "Participants"
+       }
+      ],
+      "libelleValeur": "personnes accueillies"
+     },
+     {
+      "type": "graphique",
+      "forme": "barres",
+      "titre": "Interventions sur le terrain",
+      "sousTitre": "Autre table (Interventions) : suit les filtres Période et Territoire par ses colonnes correspondantes",
+      "table": "Interventions",
+      "largeur": 8,
+      "axe": {
+       "colonne": "Format"
+      },
+      "mesures": [
+       {
+        "fonction": "nombre"
+       }
+      ],
+      "legende": "aucune"
      }
     ]
    },
@@ -7167,6 +7203,670 @@
      "Budget": 8350,
      "Satisfaction": null,
      "Cloturee": false
+    }
+   ]
+  },
+  "Interventions": {
+   "colonnes": {
+    "Date_intervention": {
+     "type": "Date",
+     "libelle": "Date de l'intervention"
+    },
+    "Departement": {
+     "type": "Choice",
+     "libelle": "Département",
+     "choix": [
+      "Centre",
+      "Nord",
+      "Est",
+      "Sud",
+      "Ouest"
+     ]
+    },
+    "Format": {
+     "type": "Choice",
+     "libelle": "Format",
+     "choix": [
+      "Atelier",
+      "Accompagnement",
+      "Formation"
+     ]
+    },
+    "Participants": {
+     "type": "Int",
+     "libelle": "Participants"
+    }
+   },
+   "lignes": [
+    {
+     "id": 1,
+     "Date_intervention": 1736121600,
+     "Departement": "Nord",
+     "Format": "Formation",
+     "Participants": 14
+    },
+    {
+     "id": 2,
+     "Date_intervention": 1736121600,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 6
+    },
+    {
+     "id": 3,
+     "Date_intervention": 1738800000,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 4
+    },
+    {
+     "id": 4,
+     "Date_intervention": 1739232000,
+     "Departement": "Sud",
+     "Format": "Formation",
+     "Participants": 21
+    },
+    {
+     "id": 5,
+     "Date_intervention": 1740614400,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 8
+    },
+    {
+     "id": 6,
+     "Date_intervention": 1740700800,
+     "Departement": "Centre",
+     "Format": "Accompagnement",
+     "Participants": 2
+    },
+    {
+     "id": 7,
+     "Date_intervention": 1740873600,
+     "Departement": "Centre",
+     "Format": "Atelier",
+     "Participants": 6
+    },
+    {
+     "id": 8,
+     "Date_intervention": 1743120000,
+     "Departement": "Centre",
+     "Format": "Accompagnement",
+     "Participants": 6
+    },
+    {
+     "id": 9,
+     "Date_intervention": 1743897600,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 12
+    },
+    {
+     "id": 10,
+     "Date_intervention": 1746230400,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 12
+    },
+    {
+     "id": 11,
+     "Date_intervention": 1747267200,
+     "Departement": "Est",
+     "Format": "Formation",
+     "Participants": 21
+    },
+    {
+     "id": 12,
+     "Date_intervention": 1747958400,
+     "Departement": "Ouest",
+     "Format": "Atelier",
+     "Participants": 15
+    },
+    {
+     "id": 13,
+     "Date_intervention": 1748131200,
+     "Departement": "Nord",
+     "Format": "Formation",
+     "Participants": 15
+    },
+    {
+     "id": 14,
+     "Date_intervention": 1748131200,
+     "Departement": "Nord",
+     "Format": "Formation",
+     "Participants": 18
+    },
+    {
+     "id": 15,
+     "Date_intervention": 1748390400,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 7
+    },
+    {
+     "id": 16,
+     "Date_intervention": 1751068800,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 12
+    },
+    {
+     "id": 17,
+     "Date_intervention": 1751932800,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 18,
+     "Date_intervention": 1755907200,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 19,
+     "Date_intervention": 1756857600,
+     "Departement": "Est",
+     "Format": "Accompagnement",
+     "Participants": 4
+    },
+    {
+     "id": 20,
+     "Date_intervention": 1757376000,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 14
+    },
+    {
+     "id": 21,
+     "Date_intervention": 1759622400,
+     "Departement": "Est",
+     "Format": "Atelier",
+     "Participants": 8
+    },
+    {
+     "id": 22,
+     "Date_intervention": 1759708800,
+     "Departement": "Centre",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 23,
+     "Date_intervention": 1760227200,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 10
+    },
+    {
+     "id": 24,
+     "Date_intervention": 1760745600,
+     "Departement": "Centre",
+     "Format": "Atelier",
+     "Participants": 6
+    },
+    {
+     "id": 25,
+     "Date_intervention": 1760745600,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 15
+    },
+    {
+     "id": 26,
+     "Date_intervention": 1761609600,
+     "Departement": "Ouest",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 27,
+     "Date_intervention": 1762214400,
+     "Departement": "Ouest",
+     "Format": "Accompagnement",
+     "Participants": 6
+    },
+    {
+     "id": 28,
+     "Date_intervention": 1762732800,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 29,
+     "Date_intervention": 1763337600,
+     "Departement": "Centre",
+     "Format": "Accompagnement",
+     "Participants": 6
+    },
+    {
+     "id": 30,
+     "Date_intervention": 1765756800,
+     "Departement": "Centre",
+     "Format": "Atelier",
+     "Participants": 15
+    },
+    {
+     "id": 31,
+     "Date_intervention": 1766448000,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 12
+    },
+    {
+     "id": 32,
+     "Date_intervention": 1768003200,
+     "Departement": "Ouest",
+     "Format": "Accompagnement",
+     "Participants": 4
+    },
+    {
+     "id": 33,
+     "Date_intervention": 1769212800,
+     "Departement": "Ouest",
+     "Format": "Accompagnement",
+     "Participants": 2
+    },
+    {
+     "id": 34,
+     "Date_intervention": 1769472000,
+     "Departement": "Est",
+     "Format": "Accompagnement",
+     "Participants": 2
+    },
+    {
+     "id": 35,
+     "Date_intervention": 1769558400,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 36,
+     "Date_intervention": 1769904000,
+     "Departement": "Sud",
+     "Format": "Formation",
+     "Participants": 20
+    },
+    {
+     "id": 37,
+     "Date_intervention": 1771027200,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 38,
+     "Date_intervention": 1772150400,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 13
+    },
+    {
+     "id": 39,
+     "Date_intervention": 1773446400,
+     "Departement": "Ouest",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 40,
+     "Date_intervention": 1773792000,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 14
+    },
+    {
+     "id": 41,
+     "Date_intervention": 1773878400,
+     "Departement": "Est",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 42,
+     "Date_intervention": 1774051200,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 24
+    },
+    {
+     "id": 43,
+     "Date_intervention": 1774569600,
+     "Departement": "Est",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 44,
+     "Date_intervention": 1775433600,
+     "Departement": "Centre",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 45,
+     "Date_intervention": 1775692800,
+     "Departement": "Est",
+     "Format": "Formation",
+     "Participants": 14
+    },
+    {
+     "id": 46,
+     "Date_intervention": 1777248000,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 47,
+     "Date_intervention": 1777420800,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 14
+    },
+    {
+     "id": 48,
+     "Date_intervention": 1777680000,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 10
+    },
+    {
+     "id": 49,
+     "Date_intervention": 1777939200,
+     "Departement": "Est",
+     "Format": "Formation",
+     "Participants": 13
+    },
+    {
+     "id": 50,
+     "Date_intervention": 1778284800,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 23
+    },
+    {
+     "id": 51,
+     "Date_intervention": 1779235200,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 13
+    },
+    {
+     "id": 52,
+     "Date_intervention": 1779494400,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 25
+    },
+    {
+     "id": 53,
+     "Date_intervention": 1779580800,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 54,
+     "Date_intervention": 1779580800,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 15
+    },
+    {
+     "id": 55,
+     "Date_intervention": 1779926400,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 4
+    },
+    {
+     "id": 56,
+     "Date_intervention": 1780272000,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 57,
+     "Date_intervention": 1780876800,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 11
+    },
+    {
+     "id": 58,
+     "Date_intervention": 1780876800,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 13
+    },
+    {
+     "id": 59,
+     "Date_intervention": 1781136000,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 60,
+     "Date_intervention": 1781481600,
+     "Departement": "Centre",
+     "Format": "Atelier",
+     "Participants": 8
+    },
+    {
+     "id": 61,
+     "Date_intervention": 1781654400,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 62,
+     "Date_intervention": 1782086400,
+     "Departement": "Est",
+     "Format": "Formation",
+     "Participants": 14
+    },
+    {
+     "id": 63,
+     "Date_intervention": 1782432000,
+     "Departement": "Est",
+     "Format": "Formation",
+     "Participants": 23
+    },
+    {
+     "id": 64,
+     "Date_intervention": 1783468800,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 23
+    },
+    {
+     "id": 65,
+     "Date_intervention": 1784246400,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 24
+    },
+    {
+     "id": 66,
+     "Date_intervention": 1784505600,
+     "Departement": "Ouest",
+     "Format": "Atelier",
+     "Participants": 6
+    },
+    {
+     "id": 67,
+     "Date_intervention": 1784764800,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 13
+    },
+    {
+     "id": 68,
+     "Date_intervention": 1785110400,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 21
+    },
+    {
+     "id": 69,
+     "Date_intervention": 1785974400,
+     "Departement": "Centre",
+     "Format": "Atelier",
+     "Participants": 8
+    },
+    {
+     "id": 70,
+     "Date_intervention": 1788134400,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 10
+    },
+    {
+     "id": 71,
+     "Date_intervention": 1788393600,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 15
+    },
+    {
+     "id": 72,
+     "Date_intervention": 1788652800,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 14
+    },
+    {
+     "id": 73,
+     "Date_intervention": 1788652800,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 4
+    },
+    {
+     "id": 74,
+     "Date_intervention": 1788739200,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 25
+    },
+    {
+     "id": 75,
+     "Date_intervention": 1788825600,
+     "Departement": "Ouest",
+     "Format": "Formation",
+     "Participants": 24
+    },
+    {
+     "id": 76,
+     "Date_intervention": 1788998400,
+     "Departement": "Nord",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 77,
+     "Date_intervention": 1789689600,
+     "Departement": "Nord",
+     "Format": "Formation",
+     "Participants": 21
+    },
+    {
+     "id": 78,
+     "Date_intervention": 1790121600,
+     "Departement": "Ouest",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 79,
+     "Date_intervention": 1790294400,
+     "Departement": "Nord",
+     "Format": "Atelier",
+     "Participants": 9
+    },
+    {
+     "id": 80,
+     "Date_intervention": 1790467200,
+     "Departement": "Nord",
+     "Format": "Formation",
+     "Participants": 16
+    },
+    {
+     "id": 81,
+     "Date_intervention": 1790640000,
+     "Departement": "Sud",
+     "Format": "Formation",
+     "Participants": 21
+    },
+    {
+     "id": 82,
+     "Date_intervention": 1791072000,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 19
+    },
+    {
+     "id": 83,
+     "Date_intervention": 1791072000,
+     "Departement": "Sud",
+     "Format": "Formation",
+     "Participants": 20
+    },
+    {
+     "id": 84,
+     "Date_intervention": 1792108800,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 3
+    },
+    {
+     "id": 85,
+     "Date_intervention": 1792540800,
+     "Departement": "Centre",
+     "Format": "Formation",
+     "Participants": 13
+    },
+    {
+     "id": 86,
+     "Date_intervention": 1792972800,
+     "Departement": "Est",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 87,
+     "Date_intervention": 1793232000,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 12
+    },
+    {
+     "id": 88,
+     "Date_intervention": 1793491200,
+     "Departement": "Sud",
+     "Format": "Formation",
+     "Participants": 20
+    },
+    {
+     "id": 89,
+     "Date_intervention": 1795305600,
+     "Departement": "Sud",
+     "Format": "Accompagnement",
+     "Participants": 5
+    },
+    {
+     "id": 90,
+     "Date_intervention": 1795478400,
+     "Departement": "Sud",
+     "Format": "Atelier",
+     "Participants": 7
     }
    ]
   }
