@@ -65,6 +65,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
 | Aperçu | Le tableau de bord complet, filtres et clics compris |
 | Publication | Vue de lecture dans Grist, lien public, vérification de ce qui est lisible, code d'intégration |
+| Statistiques | Visites des pages du document : par jour, par heure, par page (voir « Statistiques de visite ») |
 
 Les réglages sont enregistrés en JSON dans la **description de la colonne `Config_graphique`** de la table où l'éditeur est placé. Ne supprimez pas cette colonne.
 
@@ -98,6 +99,16 @@ Visiteur ──> page DSFR (ce dépôt, GitHub Pages)
 - Les calculs se font dans le navigateur, à partir des lignes que la personne a le droit de lire. Rien ne transite par GitHub.
 - **Page publique** : la page lit le document comme un visiteur anonyme. Toutes les lignes et colonnes lisibles des tables utilisées sont donc consultables par l'API, pas seulement les chiffres affichés. Pour ne diffuser que des chiffres agrégés, faites calculer le tableau de bord sur des **tables de synthèse** Grist et réservez la lecture publique à celles-ci avec les règles d'accès. L'onglet *Publication* indique ce qui est lisible.
 - Paramètres d'adresse : `?demo` pour la démonstration, `&tableau=<id>` pour ouvrir un tableau de bord précis, `&integre=1` pour masquer l'en-tête et le pied de page (intégration dans un autre site).
+
+## Statistiques de visite
+
+L'onglet *Statistiques* de l'éditeur compte les affichages des pages du document : pages publiques et vues dans Grist. Il donne le nombre de visites par jour (ou par mois), les heures les plus fréquentées, le détail par page, et permet de filtrer par page et par type d'affichage.
+
+- **Mise en route, une fois par document** : *Créer le compteur de visites* ajoute une table `Visites` (moment, outil, page, contexte) et une page « Formulaire des visites », publiée ; il reste à copier le lien de ce formulaire (bouton *Copier le lien* de la page) et à le coller dans l'onglet. Tous les widgets du document partagent ensuite ce compteur.
+- **Rien d'identifiant** : ni adresse IP, ni cookie, ni identifiant, rien n'est gardé dans le navigateur. Le moment de la visite est posé par Grist à l'arrivée de la ligne. Chaque affichage passe par le formulaire publié (droit d'ajout seul) : il n'apparaît pas dans l'historique d'annulation des personnes connectées, et une personne en lecture seule est comptée.
+- **Ce qui n'est pas compté** : les robots qui se déclarent, les navigateurs pilotés par un programme, les pages jamais affichées à l'écran (onglet en arrière-plan, préchargement) et celles restées moins de 3 secondes sans aucune action. Une page compte une fois par chargement ; une personne qui revient trois fois compte trois fois.
+- **Réglages** : compter ou non les vues dans Grist ; effacer les visites de plus de 13 mois.
+- C'est un indicateur, pas une mesure exacte : un robot qui imite un navigateur peut être compté, et une ligne peut être ajoutée à la main par le lien du formulaire. Le code est commun à tous les widgets (`commun/visites.js`).
 
 ## Limites
 

@@ -34,7 +34,7 @@
   var BARRE = BL ? BL.creer(document.body, {
     nom: "Widget graphique", idEtat: "etat", idEnregistrer: "enregistrer", actif: E.vue,
     onglets: [{ id: "reglages", libelle: "Réglages", sous: [{ id: "blocs", libelle: "Blocs" }, { id: "filtres", libelle: "Filtres" }, { id: "json", libelle: "Export et import" }] },
-      { id: "page", libelle: "En-tête et pied" }, { id: "apercu", libelle: "Aperçu" }, { id: "publication", libelle: "Publication" }],
+      { id: "page", libelle: "En-tête et pied" }, { id: "apercu", libelle: "Aperçu" }, { id: "publication", libelle: "Publication" }].concat(window.VisitesLab ? [{ id: "statistiques", libelle: "Statistiques" }] : []),
     annuler: RETOUR ? "Fermer l'éditeur" : null,
     surAnnuler: function () { if (!E.modifie || window.confirm("Fermer sans enregistrer les modifications ?")) { E.modifie = false; location.href = RETOUR; } },
     surChoix: function (i) { E.vue = i; afficher(); }
@@ -45,6 +45,7 @@
     if (!BL) { return; }
     BL.pageUsage(PAGE_USAGE);
     if (PAGE_USAGE) { BL.lienEditer(function () { modeUsage(false); E.vue = "blocs"; afficher(); window.scrollTo(0, 0); }); }
+    if (PAGE_USAGE && window.VisitesLab) { window.VisitesLab.demarrer({ outil: "grist-graphique" }); } // page d'usage dans Grist : une visite
   }
   function blocMode() {
     if (!BL || E.vue !== "publication") { return; }
@@ -577,6 +578,7 @@
     var y = window.scrollY;
     if (E.apercu && E.vue !== "apercu") { E.apercu.detruire(); E.apercu = null; }
     var z = $("#vue");
+    if (E.vue === "statistiques" && window.VisitesLab) { window.VisitesLab.monterStatistiques(z, { outil: "grist-graphique" }); return; }
     if (E.vue === "page") {
       z.innerHTML = "";
       var p = document.createElement("div");
