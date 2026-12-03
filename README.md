@@ -34,7 +34,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
   - des conditions par bloc ;
   - des filtres communs au tableau de bord (période, valeurs) ;
   - un **clic sur une barre ou une part filtre tout le tableau de bord**.
-- **Plusieurs tables** dans un même tableau de bord. Les filtres s'appliquent à toutes les tables qui ont la colonne. Les références sont affichées par leur libellé, et une liste de choix compte pour chacune de ses valeurs.
+- **Plusieurs tables** dans un même tableau de bord. Les filtres s'appliquent à toutes les tables qui ont la colonne, ou à la colonne correspondante choisie pour une table où elle porte un autre nom (une référence, par exemple). Les références sont affichées par leur libellé, et une liste de choix compte pour chacune de ses valeurs.
 - **Proposition automatique** : à partir d'une table, l'éditeur propose des indicateurs, une évolution dans le temps et des répartitions, à ajuster ensuite.
 - **Plusieurs tableaux de bord** par document, avec une navigation entre eux.
 - **Charte de l'État** :
@@ -103,7 +103,7 @@ Visiteur ──> page DSFR (ce dépôt, GitHub Pages)
 
 - Les données sont recalculées dans le navigateur : au-delà de quelques dizaines de milliers de lignes, préférez des tables de synthèse.
 - Dans Grist, le tableau de bord se recalcule quand la table des réglages change, ou avec le bouton *Actualiser les données*.
-- Les filtres communs relient les tables par le **nom** de la colonne.
+- Les filtres communs relient les tables par le **nom** de la colonne, ou par la colonne correspondante choisie table par table (*Réglages › Filtres*).
 - Aucun audit RGAA n'a été mené.
 
 ## Version stable et version en cours

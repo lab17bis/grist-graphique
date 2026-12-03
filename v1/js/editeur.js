@@ -433,6 +433,7 @@
     return h;
   }
 
+  function tablesDuTableau() { return T.tablesUtilisees(tb()); }
   function colonnesDesTables() {
     var noms = T.tablesUtilisees(tb());
     var out = {};
@@ -451,7 +452,7 @@
     var t = tb();
     var cols = colonnesDesTables();
     var h = "<div class=\"ed-panneau\"><h2 class=\"fr-h5\">Filtres du tableau de bord</h2>" +
-      "<p class=\"fr-text--sm\">Les filtres s'affichent en haut du tableau de bord. Ils s'appliquent à tous les blocs dont la table contient la colonne choisie (même nom de colonne). Un clic sur une barre ou une part de graphique filtre aussi tout le tableau de bord.</p>";
+      "<p class=\"fr-text--sm\">Les filtres s'affichent en haut du tableau de bord. Ils s'appliquent à tous les blocs dont la table contient la colonne choisie (même nom de colonne). Pour une table où la même information porte un autre nom (par exemple une référence vers la table filtrée), choisissez la colonne correspondante. Un clic sur une barre ou une part de graphique filtre aussi tout le tableau de bord.</p>";
     if (!Object.keys(cols).length) { return h + "<p class=\"fr-text--sm\">Ajoutez d'abord des blocs qui utilisent une table.</p></div>"; }
     h += liste(chTb().concat(["filtres"]), "", function (ch) {
       var f = lire(ch) || {};
@@ -464,6 +465,13 @@
           (fam === "date" ? "" : texte(ch.concat(["libelleTous"]), "Libellé de « tout »", { placeholder: "Tout" })) + "</div>";
         x += fam === "date" ? choix(ch.concat(["defaut"]), "Période sélectionnée à l'ouverture", [["", "Toutes les dates"]].concat(C.PERIODES)) :
           choix(ch.concat(["defaut"]), "Valeur sélectionnée à l'ouverture", [["", "Tout"]].concat(valeursDe(table, f.colonne).map(function (v) { return [v, v]; })));
+        var autres = tablesDuTableau().filter(function (n) { return cols[f.colonne].tables.indexOf(n) < 0; });
+        if (autres.length) {
+          x += "<p class=\"fr-text--sm fr-mb-1w\">Colonne correspondante dans les autres tables (facultatif) :</p>";
+          autres.forEach(function (n) {
+            x += colonne(ch.concat(["correspondances", n]), n, n, { vide: "— Ce filtre ne s'applique pas —", familles: fam === "date" ? ["date"] : null });
+          });
+        }
       }
       return x;
     }, { colonne: "" }, "Ajouter un filtre");

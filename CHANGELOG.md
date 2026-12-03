@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-03 (filtres communs par colonne correspondante)
+- Réglages › Filtres : pour chaque autre table du tableau de bord, on peut choisir la colonne qui porte la même information sous un autre nom (par exemple une référence `Groupe_fiche` vers la table dont le filtre propose les noms). Le filtre s'applique alors aussi à cette table, et ses valeurs y sont prises. Facultatif : sans choix, rien ne change (le filtre suit le nom de la colonne).
+
 ## 2026-12-02 (passerelles entre outils)
 - README : principe « seul ou relié » dans les données partagées.
 

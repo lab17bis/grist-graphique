@@ -108,15 +108,23 @@
 
   // Applique les filtres globaux (sélecteurs, clics sur les graphiques) aux lignes d'un bloc.
   // `sauf` : colonne dont on ignore les filtres (la période comparée ne doit pas être bornée par le filtre de date).
-  function filtresGlobaux(lignes, colonnes, etat, ctx, sauf) {
+  // `table` : nom de la table du bloc ; un filtre peut viser, dans une table donnée, une autre colonne que la sienne
+  // (correspondances {Table: Colonne}), par exemple une référence vers la table dont il filtre les noms.
+  function colonneFiltre(s, table) {
+    var c = s.correspondances && table && s.correspondances[table];
+    return c || s.colonne;
+  }
+  function filtresGlobaux(lignes, colonnes, etat, ctx, sauf, table) {
     var out = lignes;
     Object.keys(etat.selections).forEach(function (k) {
       var s = etat.selections[k];
-      if (!s || !colonnes[s.colonne] || s.colonne === sauf) { return; }
+      if (!s || s.colonne === sauf) { return; }
+      var col = colonneFiltre(s, table);
+      if (!colonnes[col]) { return; }
       if (s.periode) {
-        out = C.filtrer(out, [{ colonne: s.colonne, operateur: "periode", valeur: s.periode, du: s.du, au: s.au }], colonnes, ctx);
+        out = C.filtrer(out, [{ colonne: col, operateur: "periode", valeur: s.periode, du: s.du, au: s.au }], colonnes, ctx);
       } else if (s.valeurs && s.valeurs.length) {
-        out = C.filtrer(out, [{ colonne: s.colonne, operateur: "parmi", valeur: s.valeurs }], colonnes, ctx);
+        out = C.filtrer(out, [{ colonne: col, operateur: "parmi", valeur: s.valeurs }], colonnes, ctx);
       }
     });
     etat.croises.forEach(function (f) {
@@ -132,7 +140,7 @@
     var t = donnees[b.table];
     if (!t) { return null; }
     var l = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
-    return etat ? filtresGlobaux(l, t.colonnes, etat, ctx) : l;
+    return etat ? filtresGlobaux(l, t.colonnes, etat, ctx, null, b.table) : l;
   }
 
   /* ---------- Couleurs ---------- */
@@ -504,7 +512,7 @@
       var pairs = { "annee": "annee-precedente", "mois": "mois-precedent" };
       var actuel = C.filtrer(lignes, [{ colonne: cmp.colonne, operateur: "periode", valeur: cmp.periode }], t.colonnes, ctx);
       // La période précédente garde les autres filtres actifs (territoire, type…) : on compare ce qui est comparable.
-      var base = etat ? filtresGlobaux(toutes, t.colonnes, etat, ctx, cmp.colonne) : toutes;
+      var base = etat ? filtresGlobaux(toutes, t.colonnes, etat, ctx, cmp.colonne, b.table) : toutes;
       var avant = C.filtrer(base, [{ colonne: cmp.colonne, operateur: "periode", valeur: pairs[cmp.periode] || "annee-precedente" }], t.colonnes, ctx);
       var va = C.agreger(actuel, m, t.colonnes, ctx), vp = C.agreger(avant, m, t.colonnes, ctx);
       h = "<p class=\"tb-kpi__valeur\">" + esc(C.format(va, f)) + "</p>" + (b.libelleValeur ? "<p class=\"tb-kpi__libelle\">" + esc(b.libelleValeur) + "</p>" : "");
@@ -693,7 +701,7 @@
       return {};
     }
     var toutes = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
-    var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx) : toutes;
+    var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx, null, b.table) : toutes;
     var res;
     if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes, opts.etat); }
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
@@ -752,10 +760,10 @@
     var vus = {}, out = [], choix = null;
     Object.keys(donnees).forEach(function (n) {
       if (f.table && f.table !== n) { return; }
-      var t = donnees[n], c = t.colonnes[f.colonne];
+      var t = donnees[n], col = colonneFiltre(f, n), c = t.colonnes[col];
       if (!c) { return; }
       if (c.choix && !choix) { choix = c.choix; }
-      t.lignes.forEach(function (r) { C.cles(r[f.colonne], c.type).forEach(function (k) { if (!vus[k]) { vus[k] = 1; out.push(k); } }); });
+      t.lignes.forEach(function (r) { C.cles(r[col], c.type).forEach(function (k) { if (!vus[k]) { vus[k] = 1; out.push(k); } }); });
     });
     out.sort(function (a, b) {
       if (a === C.VIDE) { return 1; } if (b === C.VIDE) { return -1; }
@@ -781,7 +789,7 @@
 
     tb.filtres.forEach(function (f) {
       if (f.defaut) {
-        etat.selections[f.id || f.colonne] = familleFiltre(f, donnees) === "date" ? { colonne: f.colonne, periode: f.defaut } : { colonne: f.colonne, valeurs: [f.defaut] };
+        etat.selections[f.id || f.colonne] = familleFiltre(f, donnees) === "date" ? { colonne: f.colonne, periode: f.defaut, correspondances: f.correspondances } : { colonne: f.colonne, valeurs: [f.defaut], correspondances: f.correspondances };
       }
     });
 
@@ -826,7 +834,7 @@
         g.querySelector("select").addEventListener("change", function (ev) {
           var v = ev.target.value;
           if (!v) { delete etat.selections[key]; }
-          else { etat.selections[key] = fam === "date" ? { colonne: f.colonne, periode: v } : { colonne: f.colonne, valeurs: [v] }; }
+          else { etat.selections[key] = fam === "date" ? { colonne: f.colonne, periode: v, correspondances: f.correspondances } : { colonne: f.colonne, valeurs: [v], correspondances: f.correspondances }; }
           rendreBlocs();
         });
         form.appendChild(g);
@@ -915,6 +923,7 @@
     var out = [];
     (tb.blocs || []).forEach(function (b) { if (b.table && out.indexOf(b.table) < 0) { out.push(b.table); } });
     (tb.filtres || []).forEach(function (f) { if (f.table && out.indexOf(f.table) < 0) { out.push(f.table); } });
+    (tb.filtres || []).forEach(function (f) { Object.keys(f.correspondances || {}).forEach(function (n) { if (f.correspondances[n] && out.indexOf(n) < 0) { out.push(n); } }); });
     return out;
   }
 
