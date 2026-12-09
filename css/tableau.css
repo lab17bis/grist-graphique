@@ -27,7 +27,7 @@
 .tb-bloc__tete { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 0.5rem; }
 .tb-bloc__titre { font-size: 1.125rem; line-height: 1.5rem; margin: 0 0 0.25rem; flex: 1 1 12rem; }
 .tb-bloc__sous-titre { flex-basis: 100%; order: 3; margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--text-mention-grey); }
-.tb-outils { display: flex; gap: 0; margin-left: auto; }
+.tb-outils { display: flex; gap: .25rem; margin-left: auto; }
 .tb-outils .fr-btn { padding-left: 0.5rem; padding-right: 0.5rem; }
 .tb-bloc__corps { flex: 1 1 auto; min-height: 0; }
 .tb-graphique { width: 100%; }

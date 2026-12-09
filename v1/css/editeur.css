@@ -9,7 +9,9 @@ body { background: var(--background-alt-grey); font-size: 0.875rem; }
 .ed-panneau { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); padding: 1rem; margin-bottom: 1rem; }
 .ed-tableaux { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
 .ed-tableaux .fr-select-group { flex: 1 1 14rem; max-width: 24rem; }
-.ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
+.ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; }
+.ed-deux > * { margin: 0; min-width: 0; }
+.ed-deux:not(:last-child) { margin-bottom: 1.5rem; }
 @media (max-width: 520px) { .ed-deux { grid-template-columns: 1fr; } }
 .ed-ligne-form { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .ed-ligne-form .fr-select-group { flex: 1 1 14rem; min-width: 0; max-width: 24rem; margin-bottom: 1.5rem; }
@@ -26,11 +28,12 @@ body { background: var(--background-alt-grey); font-size: 0.875rem; }
 
 .ed-bloc { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); margin-bottom: 0.5rem; }
 .ed-bloc.est-ouvert { border-color: var(--border-active-blue-france); box-shadow: inset 3px 0 0 var(--border-active-blue-france); }
-.ed-bloc__entete { display: flex; align-items: center; gap: 0; padding: 0.25rem 0.25rem 0.25rem 0.5rem; }
+.ed-bloc__entete { display: flex; align-items: center; gap: .25rem; padding: 0.25rem 0.25rem 0.25rem 0.5rem; }
 .ed-bloc.est-ouvert .ed-bloc__entete { background: var(--background-contrast-grey); }
 .ed-choisir { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0.5rem 0.25rem; cursor: pointer; font: inherit; color: inherit; }
 .ed-choisir:hover { background: var(--background-default-grey-hover); }
 .ed-bloc__titre { font-weight: 700; }
+.ed-bloc__entete .fr-btn { flex: none; }
 .ed-bloc__entete .fr-btn[class*="fr-icon-"] { overflow: hidden; width: 2rem; max-width: 2rem; white-space: nowrap; padding-left: 0.5rem; padding-right: 0.5rem; color: transparent; }
 .ed-bloc__entete .fr-btn[class*="fr-icon-"]::before { color: var(--text-action-high-blue-france); }
 .ed-bloc__entete .fr-btn[disabled]::before { color: var(--text-disabled-grey); }
