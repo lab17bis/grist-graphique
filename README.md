@@ -24,7 +24,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 - **Quatre types de blocs** :
   - **indicateur chiffré**, avec comparaison à la période précédente, objectif et barre de progression, petite courbe d'évolution ;
   - **graphique** ;
-  - **tableau** : croisé avec totaux, liste de lignes (les colonnes de choix y prennent la forme de pastilles aux couleurs de Grist), ou **plusieurs mesures** (une colonne par mesure, avec sa condition propre, son unité, un écart au total au sens favorable réglable, une ligne de total calculée sur l'ensemble et un tri par clic sur les en-têtes) ;
+  - **tableau** : croisé avec totaux (que le lecteur peut **explorer** : choisir lui-même les lignes, les colonnes et la valeur des cases parmi celles que vous proposez), liste de lignes (les colonnes de choix y prennent la forme de pastilles aux couleurs de Grist), ou **plusieurs mesures** (une colonne par mesure, avec sa condition propre, son unité, un écart au total au sens favorable réglable, une ligne de total calculée sur l'ensemble et un tri par clic sur les en-têtes) ;
   - **texte** de présentation ou de lecture.
 - **13 graphiques** : barres verticales ou horizontales (côte à côte, empilées, à 100 %), courbes, aires, barres et courbe combinées sur deux axes, secteurs, anneau avec total, entonnoir, carte proportionnelle, radar, carte de chaleur, nuage de points, jauge.
 - **Lisibilité** : chaque mesure d'un graphique combiné a sa propre unité et ses décimales (par exemple des % sur les barres, des jours sur la courbe), appliquées aux valeurs, aux infobulles et à l'axe. Les valeurs des barres et de la courbe ne se superposent pas. Dans une tuile étroite, secteurs et anneau passent en légende avec la valeur de chaque part. Les « libellés courts » (un `libellé=court` par ligne) remplacent un choix trop long dans les légendes, étiquettes et axes, sans modifier la table.
@@ -44,7 +44,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 - **Couleurs du DSFR, contrastes vérifiés** : les palettes n'utilisent que des tokens du DSFR et chaque couleur atteint au moins 3:1 sur fond blanc (RGAA, éléments graphiques). Les teintes claires du DSFR (moutarde, tournesol, macaron, terre battue…) sont remplacées par leurs variantes foncées. Contrôle automatique : `node tests/contrastes.js`. Les couleurs libres (sélecteur de couleur, couleurs des choix reprises de Grist, filet supérieur) sont contrôlées à l’affichage : sous 3:1, la teinte est remplacée par la palette DSFR.
 - **Seuils d'alerte** : un indicateur peut porter deux seuils (« À surveiller », « Critique ») et le sens favorable. Il affiche alors un statut vert, orange ou rouge, en texte et en couleur. Utile pour le management visuel ([grist-management](https://github.com/lab17bis/grist-management)).
 - **Accessibilité** : chaque graphique a sa table de données (« Voir les données »), une description pour les lecteurs d'écran, et des motifs pour distinguer les couleurs sans se fier à la teinte (automatiques au-delà de 4 couleurs, réglables : automatique, toujours, jamais).
-- **Exports** : image PNG de chaque graphique, données CSV de chaque bloc, impression du tableau de bord.
+- **Exports** : image PNG de chaque graphique, données CSV de chaque bloc, impression du tableau de bord. Les boutons *Image* et *Données* se retirent séparément pour chaque tableau de bord (*Réglages › Blocs*, « Téléchargements proposés aux lecteurs »). Retirer un bouton ne protège pas les données (voir « Page publique » plus bas) : c'est un choix d'affichage.
 
 ## Le brancher en 5 minutes
 
@@ -59,7 +59,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 
 | Onglet de l'éditeur | Ce qu'on y règle |
 | --- | --- |
-| Réglages › Blocs | Tableaux de bord (titre, introduction, début de l'année), ajout, ordre, largeur et réglages de chaque bloc, avec aperçu immédiat |
+| Réglages › Blocs | Tableaux de bord (titre, introduction, début de l'année, téléchargements proposés aux lecteurs), ajout, ordre, largeur et réglages de chaque bloc (dont, pour un tableau croisé, l'exploration par le lecteur), avec aperçu immédiat |
 | Réglages › Filtres | Filtres affichés en haut du tableau de bord et valeur sélectionnée à l'ouverture |
 | Réglages › Export et import | Réglages en JSON, à copier ou à reprendre dans un autre document (aucune donnée) |
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
@@ -97,6 +97,7 @@ Visiteur ──> page DSFR (ce dépôt, GitHub Pages)
 ```
 
 - Les calculs se font dans le navigateur, à partir des lignes que la personne a le droit de lire. Rien ne transite par GitHub.
+- **Exploration d'un tableau croisé** : le réglage du bloc est l'affichage de départ. Les choix du lecteur (lignes, colonnes, valeur des cases) ne sont ni enregistrés ni partagés : ils servent à sa lecture et disparaissent au rechargement. Les colonnes proposées sont celles que vous cochez ; avec plus de 30 lignes ou 12 colonnes, le reste est regroupé dans « Autres » et les dates sont regroupées par année. L'exploration ne croise que les lignes d'**une seule table** : Grist ne relie pas des tables de documents différents. Pour croiser des données venues de plusieurs documents, rassemblez-les d'abord dans un seul document.
 - **Page publique** : la page lit le document comme un visiteur anonyme. Toutes les lignes et colonnes lisibles des tables utilisées sont donc consultables par l'API, pas seulement les chiffres affichés. Pour ne diffuser que des chiffres agrégés, faites calculer le tableau de bord sur des **tables de synthèse** Grist et réservez la lecture publique à celles-ci avec les règles d'accès. L'onglet *Publication* indique ce qui est lisible.
 - Paramètres d'adresse : `?demo` pour la démonstration, `&tableau=<id>` pour ouvrir un tableau de bord précis, `&integre=1` pour masquer l'en-tête et le pied de page (intégration dans un autre site).
 

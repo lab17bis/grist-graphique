@@ -28,6 +28,9 @@
 .tb-bloc__titre { font-size: 1.125rem; line-height: 1.5rem; margin: 0 0 0.25rem; flex: 1 1 12rem; }
 .tb-bloc__sous-titre { flex-basis: 100%; order: 3; margin: 0 0 0.5rem; font-size: 0.875rem; color: var(--text-mention-grey); }
 .tb-outils { display: flex; gap: .25rem; margin-left: auto; }
+.tb-explo { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-bottom: 1rem; }
+.tb-explo .fr-select-group, .tb-explo .fr-select-group:last-of-type { margin-bottom: 0; min-width: 12rem; }
+.tb-explo .fr-btn { margin-bottom: 0; }
 .tb-outils .fr-btn { padding-left: 0.5rem; padding-right: 0.5rem; }
 .tb-bloc__corps { flex: 1 1 auto; min-height: 0; }
 .tb-graphique { width: 100%; }
@@ -55,7 +58,7 @@
 .tb-texte p:last-child { margin-bottom: 0; }
 
 @media print {
-  .tb-filtres, .tb-outils, .tb-donnees summary, .fr-skiplinks, .tb-actifs { display: none !important; }
+  .tb-filtres, .tb-outils, .tb-explo, .tb-donnees summary, .fr-skiplinks, .tb-actifs { display: none !important; }
   .tb-bloc { break-inside: avoid; }
 }
 

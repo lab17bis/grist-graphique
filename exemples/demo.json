@@ -239,7 +239,34 @@
        {
         "fonction": "nombre"
        }
-      ]
+      ],
+      "sousTitre": "Choisissez les lignes, les colonnes et la valeur des cases.",
+      "exploration": {
+       "actif": true,
+       "lignes": [
+        "Type",
+        "Territoire",
+        "Statut",
+        "Thematiques"
+       ],
+       "colonnes": [
+        "Statut",
+        "Type",
+        "Cloturee"
+       ],
+       "mesures": [
+        {
+         "fonction": "moyenne",
+         "colonne": "Duree_jours",
+         "libelle": "Délai moyen (jours)"
+        },
+        {
+         "fonction": "somme",
+         "colonne": "Budget",
+         "libelle": "Budget total"
+        }
+       ]
+      }
      },
      {
       "type": "tableau",
@@ -312,7 +339,7 @@
    {
     "id": "qualite",
     "titre": "Qualité et moyens",
-    "introduction": "Satisfaction des demandeurs, durées et budgets engagés.",
+    "introduction": "Satisfaction des demandeurs, durées et budgets engagés. Dans ce tableau de bord, le téléchargement des données est retiré (réglage « Téléchargements proposés aux lecteurs »).",
     "moisDebut": 1,
     "filtres": [
      {
@@ -469,7 +496,10 @@
       "largeur": 12,
       "contenu": "Les indicateurs sont recalculés à chaque changement de filtre.\n- **Satisfaction** : moyenne des notes des demandes clôturées.\n- **Budget** : montant prévisionnel saisi à l’ouverture de la demande.\nToutes les données de cette démonstration sont **fictives**."
      }
-    ]
+    ],
+    "exports": {
+     "donnees": false
+    }
    }
   ]
  },

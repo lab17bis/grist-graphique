@@ -634,6 +634,19 @@
     return { entetes: entetes, lignes: rows };
   }
 
+  // Exploration d'un tableau croisé par la personne qui lit : ses choix (lignes, colonnes, valeur) sont gardés par bloc
+  // tant que la page reste ouverte, sans rien enregistrer dans le document.
+  var choixExploration = {};
+
+  // Regroupement d'une colonne choisie par la personne : les réglages de l'auteur sont gardés si c'est la colonne de départ ;
+  // sinon, valeurs différentes limitées (le reste devient « Autres ») et dates regroupées par année.
+  function axeExplore(col, depart, t, limite) {
+    if (depart && depart.colonne === col) { return depart; }
+    var a = { colonne: col, limite: limite };
+    if (t.colonnes[col] && C.famille(t.colonnes[col].type) === "date") { a.pas = "annee"; }
+    return a;
+  }
+
   function tableau(corps, b, lignes, t, ctx) {
     if (b.mode === "mesures") { return tableauMesures(corps, b, lignes, t, ctx); }
     var f = fmt(b);
@@ -663,18 +676,94 @@
       corps.innerHTML = tableHtml(cols.map(function (c) { return libCol(t, c); }), rowsHtml, b.titre, null, true) + (l.length > max ? "<p class=\"fr-text--xs tb-note\">" + esc(max) + " lignes affichées sur " + esc(l.length) + ".</p>" : "");
       return { entetes: cols.map(function (c) { return libCol(t, c); }), lignes: rows };
     }
-    var x = C.croiser(lignes, { lignes: Object.assign({ moisDebut: ctx.moisDebut }, b.axe || {}), colonnes: b.series && b.series.colonne ? Object.assign({ moisDebut: ctx.moisDebut }, b.series) : null, mesure: (b.mesures || [])[0] }, t.colonnes, ctx);
-    var entetes = [libCol(t, (b.axe || {}).colonne)].concat(x.colonnes.map(function (c) { return c.libelle; }));
-    var avecTotal = b.totaux !== false && x.colonnes.length > 1;
-    if (avecTotal) { entetes.push("Total"); }
-    var rows2 = x.lignes.map(function (lg, i) {
-      var r = [lg.libelle].concat(x.valeurs[i].map(function (v) { return C.format(v, f); }));
-      if (avecTotal) { r.push(C.format(x.totalLignes[i], f)); }
-      return r;
-    });
-    var tot = b.totaux !== false ? ["Total"].concat(x.totalColonnes.map(function (v) { return C.format(v, f); })).concat(avecTotal ? [C.format(x.total, f)] : []) : null;
-    corps.innerHTML = tableHtml(entetes, rows2, b.titre, tot);
-    return { entetes: entetes, lignes: rows2.concat(tot ? [tot] : []) };
+    var expl = b.exploration && b.exploration.actif ? b.exploration : null;
+    var res = { entetes: [], lignes: [] };
+    var zoneTable = corps, etatExpl = null, optLignes = [], optColonnes = [], optMesures = [];
+    if (expl) {
+      var ok = function (c) { return t.colonnes[c] && ["texte", "liste", "booleen", "date"].indexOf(C.famille(t.colonnes[c].type)) >= 0; };
+      var unique = function (l) { return l.filter(function (c, i) { return c && l.indexOf(c) === i; }); };
+      optLignes = unique([(b.axe || {}).colonne].concat(expl.lignes || [])).filter(ok);
+      optColonnes = unique([(b.series || {}).colonne].concat(expl.colonnes || [])).filter(ok);
+      optMesures = [(b.mesures || [])[0] || { fonction: "nombre" }].concat((expl.mesures || []).filter(function (m) { return m && (m.fonction || "nombre"); }));
+      etatExpl = choixExploration[b.id || b.titre] = choixExploration[b.id || b.titre] || {};
+      if (optLignes.length < 2 && optColonnes.length < 2 && optMesures.length < 2) { expl = null; etatExpl = null; }
+    }
+    var libMesure = function (m) { return m.libelle || C.libelleMesure(m, t.colonnes); };
+
+    function dessiner() {
+      var axe = b.axe, series = b.series, mesure = (b.mesures || [])[0];
+      if (etatExpl) {
+        if (etatExpl.lignes && optLignes.indexOf(etatExpl.lignes) >= 0) { axe = axeExplore(etatExpl.lignes, b.axe, t, 30); }
+        if (etatExpl.colonnes === "") { series = null; }
+        else if (etatExpl.colonnes && optColonnes.indexOf(etatExpl.colonnes) >= 0 && etatExpl.colonnes !== (axe || {}).colonne) { series = axeExplore(etatExpl.colonnes, b.series, t, 12); }
+        if (etatExpl.mesure !== undefined && optMesures[etatExpl.mesure]) { mesure = optMesures[etatExpl.mesure]; }
+        if (series && axe && series.colonne === axe.colonne) { series = null; }
+      }
+      var x = C.croiser(lignes, { lignes: Object.assign({ moisDebut: ctx.moisDebut }, axe || {}), colonnes: series && series.colonne ? Object.assign({ moisDebut: ctx.moisDebut }, series) : null, mesure: mesure }, t.colonnes, ctx);
+      var entetes = [libCol(t, (axe || {}).colonne)].concat(x.colonnes.map(function (c) { return c.libelle; }));
+      // La valeur choisie par la personne porte le libellé qu'on lui a montré dans la liste.
+      if (etatExpl && !(series && series.colonne)) { entetes[1] = libMesure(mesure); }
+      var avecTotal = b.totaux !== false && x.colonnes.length > 1;
+      if (avecTotal) { entetes.push("Total"); }
+      var rows2 = x.lignes.map(function (lg, i) {
+        var r = [lg.libelle].concat(x.valeurs[i].map(function (v) { return C.format(v, f); }));
+        if (avecTotal) { r.push(C.format(x.totalLignes[i], f)); }
+        return r;
+      });
+      var tot = b.totaux !== false ? ["Total"].concat(x.totalColonnes.map(function (v) { return C.format(v, f); })).concat(avecTotal ? [C.format(x.total, f)] : []) : null;
+      zoneTable.innerHTML = tableHtml(entetes, rows2, b.titre, tot);
+      // L'objet rendu est modifié sur place : les exports lisent toujours l'affichage courant.
+      res.entetes = entetes; res.lignes = rows2.concat(tot ? [tot] : []);
+      return { axe: axe, series: series, mesure: mesure, nb: rows2.length };
+    }
+
+    if (!expl) { dessiner(); return res; }
+
+    // Choix de la personne qui lit : trois listes, un bouton pour revenir au départ, un message pour les lecteurs d'écran.
+    var idb = uid("ex");
+    var zone = el("div", "tb-explo"); zone.setAttribute("role", "group"); zone.setAttribute("aria-label", "Explorer le tableau : choisir les lignes, les colonnes et les valeurs");
+    var etat = el("p", "fr-sr-only"); etat.setAttribute("role", "status");
+    zoneTable = el("div", "tb-explo__tableau");
+    var selects = {};
+    function selecteur(cle, libelle, options) {
+      var g = el("div", "fr-select-group fr-select-group--sm");
+      g.innerHTML = "<label class=\"fr-label\" for=\"" + idb + "-" + cle + "\">" + esc(libelle) + "</label><select class=\"fr-select\" id=\"" + idb + "-" + cle + "\">" +
+        options.map(function (o) { return "<option value=\"" + esc(o[0]) + "\">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
+      zone.appendChild(g); selects[cle] = g.querySelector("select");
+      selects[cle].addEventListener("change", function () { lire(cle); actualiser(); });
+    }
+    if (optLignes.length > 1) { selecteur("lignes", "Lignes", optLignes.map(function (c) { return [c, libCol(t, c)]; })); }
+    if (optColonnes.length > 1 || (optColonnes.length && optLignes.length > 1)) { selecteur("colonnes", "Colonnes", [["", "— Aucune —"]].concat(optColonnes.map(function (c) { return [c, libCol(t, c)]; }))); }
+    if (optMesures.length > 1) { selecteur("mesure", "Valeur des cases", optMesures.map(function (m, i) { return [String(i), libMesure(m)]; })); }
+    var bRaz = el("button", "fr-btn fr-btn--sm fr-btn--tertiary", "Affichage de départ"); bRaz.type = "button";
+    bRaz.addEventListener("click", function () { delete etatExpl.lignes; delete etatExpl.colonnes; delete etatExpl.mesure; actualiser(); });
+    zone.appendChild(bRaz);
+    corps.appendChild(zone); corps.appendChild(etat); corps.appendChild(zoneTable);
+
+    // Ce qui est affiché avant le changement : si la personne choisit pour les colonnes ce qui sert de lignes (ou l'inverse),
+    // les deux se croisent (permutation) au lieu de bloquer le choix.
+    var avant = { lignes: "", colonnes: "" };
+    function lire(source) {
+      if (selects.lignes) { etatExpl.lignes = selects.lignes.value; }
+      if (selects.colonnes) { etatExpl.colonnes = selects.colonnes.value; }
+      if (selects.mesure) { etatExpl.mesure = Number(selects.mesure.value); }
+      var l = selects.lignes ? selects.lignes.value : (b.axe || {}).colonne, c = selects.colonnes ? selects.colonnes.value : (b.series || {}).colonne || "";
+      if (!l || !c || l !== c) { return; }
+      if (source === "lignes") { etatExpl.colonnes = optColonnes.indexOf(avant.lignes) >= 0 && avant.lignes !== l ? avant.lignes : ""; }
+      else if (source === "colonnes") { etatExpl.lignes = optLignes.indexOf(avant.colonnes) >= 0 && avant.colonnes !== c ? avant.colonnes : (optLignes.filter(function (x) { return x !== c; })[0] || l); }
+    }
+    function actualiser() {
+      var d = dessiner();
+      // Les listes montrent ce qui s'affiche vraiment ; une colonne ne peut pas servir deux fois.
+      if (selects.lignes) { selects.lignes.value = d.axe && d.axe.colonne ? d.axe.colonne : optLignes[0]; }
+      if (selects.colonnes) { selects.colonnes.value = d.series && d.series.colonne ? d.series.colonne : ""; }
+      if (selects.mesure) { selects.mesure.value = String(optMesures.indexOf(d.mesure) >= 0 ? optMesures.indexOf(d.mesure) : 0); }
+      avant = { lignes: selects.lignes ? selects.lignes.value : "", colonnes: selects.colonnes ? selects.colonnes.value : "" };
+      etat.textContent = "Tableau mis à jour : " + d.nb + " ligne" + (d.nb > 1 ? "s" : "") + ", lignes par « " + libCol(t, (d.axe || {}).colonne) + " »" + (d.series && d.series.colonne ? ", colonnes par « " + libCol(t, d.series.colonne) + " »" : "") + ", valeur : " + libMesure(d.mesure) + ".";
+    }
+    actualiser();
+    etat.textContent = "";
+    return res;
   }
 
   // Rend un bloc dans « carte » (élément vide). Renvoie { graphique, entetes, lignes, brutes }.
@@ -737,19 +826,23 @@
       det.innerHTML = "<summary class=\"fr-text--sm\">Voir les données</summary>" + tableHtml(res.entetes, res.lignes, b.titre);
       carte.appendChild(det);
     }
-    if (res && opts.exports !== false && b.type !== "texte" && b.type !== "indicateur") {
+    // Téléchargements proposés : `opts.exports` vaut false (aucun), ou { image, donnees } où false retire un bouton ; absent = tous.
+    var ex = opts.exports === false ? { image: false, donnees: false } : { image: !(opts.exports && opts.exports.image === false), donnees: !(opts.exports && opts.exports.donnees === false) };
+    if (res && (ex.image || ex.donnees) && b.type !== "texte" && b.type !== "indicateur") {
       var outils = el("div", "tb-outils");
-      if (res.graphique && b.type === "graphique") {
+      if (ex.image && res.graphique && b.type === "graphique") {
         var bi = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-image-line fr-btn--icon-left", "Image");
         bi.type = "button"; bi.title = "Télécharger le graphique en image (PNG)";
         bi.addEventListener("click", function () { telecharger(nomFichier(b.titre) + ".png", res.graphique.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" })); });
         outils.appendChild(bi);
       }
-      var bc = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line fr-btn--icon-left", "Données");
-      bc.type = "button"; bc.title = "Télécharger les données (CSV)";
-      bc.addEventListener("click", function () { telecharger(nomFichier(b.titre) + ".csv", csv([res.entetes].concat(res.brutes || res.lignes)), "text/csv;charset=utf-8"); });
-      outils.appendChild(bc);
-      tete.appendChild(outils);
+      if (ex.donnees) {
+        var bc = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line fr-btn--icon-left", "Données");
+        bc.type = "button"; bc.title = "Télécharger les données (CSV)";
+        bc.addEventListener("click", function () { telecharger(nomFichier(b.titre) + ".csv", csv([res.entetes].concat(res.brutes || res.lignes)), "text/csv;charset=utf-8"); });
+        outils.appendChild(bc);
+      }
+      if (outils.childNodes.length) { tete.appendChild(outils); }
     }
     return res || {};
   }
@@ -887,7 +980,7 @@
         col.appendChild(carte);
         grille.appendChild(col);
         try {
-          var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports });
+          var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports === false ? false : tb.exports });
           if (r.graphique) { graphiques.push(r.graphique); }
         } catch (e) {
           carte.innerHTML = "<p class=\"fr-text--sm tb-note\">Ce bloc n'a pas pu être calculé (" + esc(e.message) + ").</p>";

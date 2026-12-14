@@ -373,6 +373,18 @@
     h += "<h4 class=\"fr-h6 ed-titre\">Valeur des cases</h4>" + mesure(ch.concat(["mesures", 0]), b.table);
     h += formatChamps(ch);
     h += caseInverse(ch.concat(["totaux"]), "Afficher les totaux");
+    h += "<h4 class=\"fr-h6 ed-titre\">Exploration par le lecteur</h4>" +
+      caseC(ch.concat(["exploration", "actif"]), "Laisser le lecteur choisir les lignes, les colonnes et la valeur des cases", "Le réglage ci-dessus est l'affichage de départ, toujours proposé. Les choix du lecteur ne sont pas enregistrés : il retrouve l'affichage de départ en rechargeant la page, ou avec le bouton « Affichage de départ ». Les dates choisies par le lecteur sont regroupées par année.", true);
+    if (b.exploration && b.exploration.actif) {
+      var cols2 = colonnesDe(b.table);
+      var propres = Object.keys(cols2).filter(function (c) { return ["texte", "liste", "booleen", "date"].indexOf(C.famille(cols2[c].type)) >= 0; });
+      h += cocheValeurs(ch.concat(["exploration", "lignes"]), "Colonnes proposées pour les lignes", propres);
+      h += cocheValeurs(ch.concat(["exploration", "colonnes"]), "Colonnes proposées pour les colonnes", propres);
+      h += "<p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Autres valeurs proposées pour les cases <span class=\"fr-hint-text\">(en plus de « Valeur des cases » ci-dessus)</span></p>" +
+        liste(ch.concat(["exploration", "mesures"]), "", function (c2) {
+          return mesure(c2, b.table) + texte(c2.concat(["libelle"]), "Libellé montré au lecteur", { placeholder: C.libelleMesure(lire(c2) || {}, colonnesDe(b.table)) });
+        }, { fonction: "nombre" }, "Ajouter une valeur possible");
+    }
     return h;
   }
 
@@ -403,6 +415,10 @@
     h += "<div class=\"ed-deux\">" + texte(chTb().concat(["titre"]), "Titre du tableau de bord") +
       choix(chTb().concat(["moisDebut"]), "L'année commence en", MOIS.map(function (m, i) { return [i + 1, m]; }), { nombre: true, defaut: 1, aide: "Septembre pour une année scolaire, par exemple." }) + "</div>";
     h += texte(chTb().concat(["introduction"]), "Introduction", { multiligne: true, lignes: 2 });
+    h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Téléchargements proposés aux lecteurs</p>" +
+      caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
+      caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +
+      "<p class=\"fr-hint-text fr-mb-2w\">Masquer un bouton ne protège pas les données : la page publique lit le document comme un visiteur anonyme (voir l'onglet Publication). Le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.</p></div>";
     h += "</div>";
 
     h += "<div class=\"ed-panneau ed-ajout\"><p class=\"fr-text--bold fr-mb-1w\">Ajouter un bloc</p><ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\">" +
