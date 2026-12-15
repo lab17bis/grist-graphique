@@ -9,7 +9,7 @@ body { background: var(--background-alt-grey); font-size: 0.875rem; }
 .ed-panneau { background: var(--background-default-grey); border: 1px solid var(--border-default-grey); padding: 1rem; margin-bottom: 1rem; }
 .ed-tableaux { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
 .ed-tableaux .fr-select-group { flex: 1 1 14rem; max-width: 24rem; }
-.ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; }
+.ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; align-items: end; }
 .ed-deux > * { margin: 0; min-width: 0; }
 .ed-deux:not(:last-child) { margin-bottom: 1.5rem; }
 @media (max-width: 520px) { .ed-deux { grid-template-columns: 1fr; } }

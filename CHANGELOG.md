@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-15 (Alignement)
+- Éditeur : champs d'une même ligne alignés par le bas
+
 ## 2026-12-15 (modèle)
 - Modèle `.grist` : les widgets pointent vers l'adresse stable `…/v1/` (au lieu de la version en cours à la racine du dépôt).
 
