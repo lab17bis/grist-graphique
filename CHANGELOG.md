@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-15 (modèle)
+- Modèle `.grist` : les widgets pointent vers l'adresse stable `…/v1/` (au lieu de la version en cours à la racine du dépôt).
+
 ## 2026-12-14 (exports réglables, exploration du tableau croisé)
 - Téléchargements : *Réglages › Blocs* propose, pour chaque tableau de bord, de retirer le bouton *Image* (PNG des graphiques) et le bouton *Données* (CSV des blocs). Par défaut tout reste proposé : les tableaux de bord existants ne changent pas. Retirer un bouton ne protège pas les données (la page publique lit le document comme un visiteur anonyme) ; le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.
 - Tableau croisé : nouvelle option *Exploration par le lecteur*. L'auteur coche les colonnes proposées pour les lignes et pour les colonnes et ajoute d'autres valeurs possibles pour les cases (nombre, somme, moyenne…, avec un libellé). Le lecteur choisit sans rien enregistrer ; choisir pour les colonnes ce qui sert de lignes (ou l'inverse) permute les deux ; le bouton *Affichage de départ* rétablit le réglage de l'auteur ; un message annonce la mise à jour aux lecteurs d'écran ; l'export CSV suit l'affichage courant. Sans l'option, rien ne change.
