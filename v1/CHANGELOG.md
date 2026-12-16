@@ -2,11 +2,6 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## 2026-12-16 (partage des filtres)
-- Bouton *Partager les filtres* : retrouve les filtres choisis (listes, période, clics sur les graphiques). Page ouverte hors de Grist : un lien (`?filtres=…`) ouvre le tableau de bord avec les mêmes filtres. Dans Grist, où l'adresse de la page ne peut pas être modifiée par un widget : un code à envoyer, que la personne colle dans « Appliquer un code reçu ». Un lien complet collé fonctionne aussi.
-- Un code ne reprend que ce qui existe encore dans le tableau de bord (filtre, valeur, période) : le reste est ignoré et signalé. Un texte illisible ne casse rien. Réglable (*Réglages › Blocs*, « Partage »). Rien ne change pour les tableaux de bord existants.
-- Nouveau test : `tests/test_partage.py`.
-
 ## 2026-12-16 (alertes de dérive)
 - Alerte DSFR en haut du tableau de bord quand des indicateurs sont « Critique » ou « À surveiller » (selon leurs seuils et les filtres choisis) : une alerte par gravité, chaque indicateur est un lien qui mène au bloc. Rien ne s'affiche quand tout est conforme. Réglable (*Réglages › Blocs*, « Alertes »). Rien ne change pour les tableaux de bord existants sans seuil.
 

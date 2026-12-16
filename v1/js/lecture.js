@@ -83,7 +83,6 @@
     app.appendChild(zone);
     instance = window.Tableau.monter(zone, {
       tableau: tb, donnees: donnees, titreNiveau: 1,
-      filtresInitiaux: params.get("filtres") || "", baseLien: source.mode === "widget" ? "" : location.href,
       dateDonnees: new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
     });
     if (source.mode === "widget") {

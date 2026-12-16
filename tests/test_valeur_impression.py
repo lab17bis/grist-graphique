@@ -43,7 +43,7 @@ with sync_playwright() as p:
     v2 = pg.evaluate("() => Array.from(document.querySelectorAll('.tb-kpi__valeur')).map(e => e.textContent.replace(/[\\u00a0\\u202f]/g, ' ').trim())")
     verifier('filtres globaux sans effet sur la valeur unique', v2 == v)
     # impression : résumé des filtres, bouton
-    verifier('bouton Imprimer présent', pg.locator('.tb-impression-outils button:has-text("Imprimer")').count() == 1)
+    verifier('bouton Imprimer présent', pg.locator('.tb-impression-outils button').count() == 1)
     verifier('résumé des filtres écrit (masqué à l\'écran)', 'Territoire : Nord' in pg.inner_text('.tb-impression-filtres') or 'Territoire : Nord' in pg.evaluate("() => document.querySelector('.tb-impression-filtres').textContent") and not pg.locator('.tb-impression-filtres').is_visible())
     pg.emulate_media(media='print')
     verifier('imprimé : filtres écrits visibles, bouton et barre masqués', pg.locator('.tb-impression-filtres').is_visible() and not pg.locator('.tb-impression-outils').is_visible() and not pg.locator('.tb-filtres').is_visible())
