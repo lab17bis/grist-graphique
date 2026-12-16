@@ -500,6 +500,39 @@
     return { code: "vert", badge: "success", texte: lib.vert || "Conforme" };
   }
 
+  // Valeur unique : une seule cellule lue dans la table (état d'une démarche, date de dernière mise à jour…).
+  function valeurUnique(corps, b, lignes, t) {
+    var col = t.colonnes[b.colonne];
+    if (!col) { corps.innerHTML = "<p class=\"fr-text--sm tb-note\">Choisissez la colonne à afficher.</p>"; return {}; }
+    var choix = b.choix || "derniere", l = lignes.slice(), v = null;
+    var tri = b.triColonne && t.colonnes[b.triColonne] ? b.triColonne : null;
+    if (choix === "max" || choix === "min") {
+      var xs = l.map(function (r) { return r[b.colonne]; }).filter(function (x) { return typeof x === "number" && isFinite(x); });
+      if (xs.length) { v = choix === "max" ? Math.max.apply(null, xs) : Math.min.apply(null, xs); }
+    } else {
+      if (tri) { l.sort(function (a, c) { var x = a[tri], y = c[tri]; return x === y ? 0 : (x === null || x === undefined ? -1 : y === null || y === undefined ? 1 : x < y ? -1 : 1); }); }
+      var ordre = choix === "premiere" ? l : l.reverse();
+      for (var i = 0; i < ordre.length; i++) { if (!C.estVide(ordre[i][b.colonne])) { v = ordre[i][b.colonne]; break; } }
+    }
+    var fam = C.famille(col.type), html;
+    if (C.estVide(v)) { html = "—"; }
+    else if (fam === "date") {
+      var tz = String(col.type).indexOf("DateTime") === 0 ? String(col.type).split(":")[1] : null;
+      var d = new Date(v * 1000);
+      try {
+        html = esc(tz ? d.toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: tz }) : dateLongue(v));
+      } catch (e) { html = esc(dateLongue(v)); }
+    }
+    else if (fam === "nombre") { html = esc(C.format(v, fmt(b))); }
+    else if (fam === "booleen") { html = v ? "Oui" : "Non"; }
+    else if (fam === "liste" || Array.isArray(v)) { html = esc((Array.isArray(v) ? v.filter(function (x) { return x !== "L"; }) : [v]).join(", ")); }
+    else if (col.couleurs && col.couleurs[v]) { html = pastille(v, col.couleurs[v]); }
+    else { html = esc(v); }
+    corps.innerHTML = "<p class=\"tb-kpi__valeur" + (fam === "nombre" ? "" : " tb-kpi__valeur--texte") + "\">" + html + "</p>" +
+      (b.libelleValeur ? "<p class=\"tb-kpi__libelle\">" + esc(b.libelleValeur) + "</p>" : "");
+    return {};
+  }
+
   function indicateur(corps, b, lignes, t, ctx, toutes, etat) {
     var f = fmt(b);
     var m = (b.mesures || [])[0] || { fonction: "nombre" };
@@ -793,6 +826,7 @@
     var toutes = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
     var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx, null, b.table) : toutes;
     var res;
+    if (b.type === "valeur") { return valeurUnique(corps, b, toutes, t); }
     if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes, opts.etat); }
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
     else {
@@ -920,8 +954,18 @@
       if (tb.miseAJour !== false && opts.dateDonnees) { tete.appendChild(el("p", "fr-text--xs tb-note", "Données au " + esc(opts.dateDonnees))); }
       racine.appendChild(tete);
     }
+    if (tb.impression !== false && opts.interactif !== false) {
+      var outilsImp = el("div", "tb-impression-outils");
+      var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
+      bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
+      bimp.addEventListener("click", function () { imprimer(); });
+      outilsImp.appendChild(bimp);
+      racine.appendChild(outilsImp);
+    }
     var barre = el("div", "tb-filtres");
     racine.appendChild(barre);
+    var resumeImp = el("p", "tb-impression-filtres");
+    racine.appendChild(resumeImp);
     var actifs = el("div", "tb-actifs");
     actifs.setAttribute("aria-live", "polite");
     racine.appendChild(actifs);
@@ -982,7 +1026,35 @@
       barre.appendChild(form);
     }
 
+    // Filtres choisis, écrits pour l'impression (la barre de filtres n'est pas imprimée).
+    function resumeFiltresImpression() {
+      var parts = [];
+      tb.filtres.forEach(function (f) {
+        var sel = etat.selections[f.id || f.colonne];
+        if (!sel) { return; }
+        if (sel.periode) {
+          var pl = (C.PERIODES.find(function (p) { return p[0] === sel.periode; }) || [0, sel.periode])[1];
+          parts.push((f.libelle || f.colonne) + " : " + pl + " (" + bornesEnClair(f, sel.periode, donnees, tb.moisDebut, opts.maintenant).replace(/^Du /, "du ").replace(/^À partir/, "à partir").replace(/^Jusqu/, "jusqu") + ")");
+        } else if (sel.valeurs && sel.valeurs.length) { parts.push((f.libelle || f.colonne) + " : " + sel.valeurs.join(", ")); }
+      });
+      etat.croises.forEach(function (f) { parts.push(f.nomColonne + " : " + f.libelle); });
+      resumeImp.innerHTML = "<strong>Filtres appliqués</strong> — " + (parts.length ? esc(parts.join(" ; ")) : "aucun, toutes les données sont prises en compte.");
+    }
+
+    function imprimer() {
+      var w = null;
+      try { w = window.open("", "_blank"); } catch (e) { w = null; }
+      if (!w) { window.print(); return; }
+      var tete = "<meta charset=\"utf-8\"><title>" + esc(tb.titre || "Tableau de bord") + "</title><base href=\"" + esc(document.baseURI) + "\">";
+      Array.prototype.forEach.call(document.querySelectorAll("link[rel=stylesheet], style"), function (n) { tete += n.outerHTML; });
+      w.document.open();
+      w.document.write("<!DOCTYPE html><html lang=\"fr\"><head>" + tete + "</head><body class=\"tb-impression\"><div class=\"fr-container fr-py-2w\">" + racine.outerHTML + "</div></body></html>");
+      w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* l'utilisateur imprime depuis l'onglet */ } }, 800);
+    }
+
     function afficherActifs() {
+      resumeFiltresImpression();
       actifs.innerHTML = "";
       if (!etat.croises.length) { return; }
       var p = el("p", "fr-text--sm tb-actifs__titre", "Filtré en cliquant sur les graphiques :");
@@ -1021,7 +1093,7 @@
         return;
       }
       tb.blocs.forEach(function (b) {
-        var col = el("div", "fr-col-12 fr-col-md-" + (b.largeur || (b.type === "indicateur" ? 3 : 6)));
+        var col = el("div", "fr-col-12 fr-col-md-" + (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)));
         var carte = el("section");
         carte.setAttribute("aria-label", b.titre || "Bloc");
         col.appendChild(carte);

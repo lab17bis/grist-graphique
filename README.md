@@ -34,6 +34,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
   - des conditions par bloc ;
   - des filtres communs au tableau de bord (période, valeurs à choix multiples), avec les bornes de la période écrites en clair ;
   - un **clic sur une barre ou une part filtre tout le tableau de bord**.
+  - un bloc **valeur unique** (état d'une démarche, date de dernière mise à jour) et un bouton **Imprimer** qui ouvre une version complète, filtres écrits.
 - **Plusieurs tables** dans un même tableau de bord. Les filtres s'appliquent à toutes les tables qui ont la colonne, ou à la colonne correspondante choisie pour une table où elle porte un autre nom (une référence, par exemple). Les références sont affichées par leur libellé, et une liste de choix compte pour chacune de ses valeurs.
 - **Proposition automatique** : à partir d'une table, l'éditeur propose des indicateurs, une évolution dans le temps et des répartitions, à ajuster ensuite.
 - **Plusieurs tableaux de bord** par document, avec une navigation entre eux.

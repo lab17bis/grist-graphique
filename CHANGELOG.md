@@ -2,6 +2,12 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-16 (impression et valeur unique)
+- Bouton *Imprimer le tableau de bord* : ouvre une version complète, avec les filtres choisis écrits en tête, les tableaux sans coupure ni défilement et le texte des cellules à la ligne. Réglage *Bouton « Imprimer »* dans *Blocs*, pour le retirer.
+- Nouveau bloc *Valeur unique* : affiche une seule cellule d'une table (état d'une démarche, date de dernière mise à jour, plus grande date ou valeur…). Dates en toutes lettres, choix avec la couleur de Grist, nombres formatés. Les filtres du tableau de bord ne la modifient pas ; les conditions du bloc, oui.
+- Alignement : champs des lignes à deux colonnes de l'éditeur (marge DSFR qui les décalait de 24 px) ; filtres (période et listes à choix multiples) sur la même ligne de départ ; boutons « Actualiser les données » et « Configurer » alignés.
+- Nouveaux tests : `tests/test_valeur_impression.py`, `tests/test_editeur_valeur.py`.
+
 ## 2026-12-16 (filtres et comparaison)
 - Indicateur avec comparaison : le chiffre affiché reste celui des filtres choisis. Avec la période « Toutes les dates », il n'est plus réduit à l'année en cours ; l'évolution précise alors la période comparée (« Année en cours (n) vs année précédente (m) »).
 - Filtres de valeurs : choix multiples (cases à cocher), libellé choisi affiché en entier sur plusieurs lignes. Réglage `multiple: false` sur un filtre pour revenir au choix unique.

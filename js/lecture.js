@@ -86,9 +86,9 @@
       dateDonnees: new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })
     });
     if (source.mode === "widget") {
-      var p = document.createElement("p");
-      p.className = "fr-mt-2w";
-      p.innerHTML = "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left\">Actualiser les données</button> <a class=\"fr-btn fr-btn--sm fr-btn--tertiary\" href=\"editeur.html" + esc(location.search) + "\">Configurer</a>";
+      var p = document.createElement("ul");
+      p.className = "fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mt-2w";
+      p.innerHTML = "<li><button type=\"button\" class=\"fr-btn fr-btn--tertiary fr-icon-refresh-line fr-btn--icon-left\">Actualiser les données</button></li><li><a class=\"fr-btn fr-btn--tertiary\" href=\"editeur.html" + esc(location.search) + "\">Configurer</a></li>";
       p.querySelector("button").addEventListener("click", recharger);
       app.appendChild(p);
     }

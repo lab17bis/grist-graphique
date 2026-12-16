@@ -83,3 +83,24 @@
 @media print { .tb-multi__liste { display: none; } }
 
 .tb-filtre--liste { max-width: 20rem; }
+
+/* Valeur unique (texte ou date) : taille réduite pour que « Fermée » ou une date longue tiennent dans le bloc */
+.tb-kpi__valeur--texte { font-size: 1.5rem; line-height: 2rem; overflow-wrap: anywhere; }
+
+/* Impression : bouton, filtres écrits, tableaux complets sur plusieurs lignes */
+.tb-impression-outils { margin-bottom: 1rem; }
+.tb-impression-filtres { display: none; }
+@media print {
+  .tb-impression-outils { display: none !important; }
+  .tb-impression-filtres { display: block; margin: 0 0 1rem; padding: .5rem .75rem; border: 1px solid #929292; font-size: .875rem; }
+  .tb-table td:not(.tb-num), .tb-table th { white-space: normal !important; overflow-wrap: anywhere; word-break: normal; }
+  .tb-table .fr-table__wrapper, .tb-table .fr-table__container, .tb-table .fr-table__content { overflow: visible !important; max-width: none !important; }
+  .tb-bloc--tableau { break-inside: auto; }
+  .tb-table tr { break-inside: avoid; }
+}
+
+/* Filtres alignés : même départ pour la liste de période et les listes à choix multiples */
+.tb-filtres__ligne { align-items: flex-start; }
+.tb-filtre .fr-label { display: block; margin-bottom: .5rem; }
+.tb-filtre .fr-select, .tb-multi__resume { margin-top: 0; min-height: 2.5rem; }
+.tb-filtre--liste, .tb-filtre.fr-select-group { margin-bottom: .75rem; }

@@ -10,7 +10,7 @@ body { background: var(--background-alt-grey); font-size: 0.875rem; }
 .ed-tableaux { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
 .ed-tableaux .fr-select-group { flex: 1 1 14rem; max-width: 24rem; }
 .ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 1rem; align-items: end; }
-.ed-deux > * { margin: 0; min-width: 0; }
+.ed-deux > * { margin: 0 !important; min-width: 0; }
 .ed-deux:not(:last-child) { margin-bottom: 1.5rem; }
 @media (max-width: 520px) { .ed-deux { grid-template-columns: 1fr; } }
 .ed-ligne-form { display: flex; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }

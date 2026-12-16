@@ -11,7 +11,7 @@
 
   var LARGEURS = [[3, "Un quart"], [4, "Un tiers"], [6, "La moitié"], [8, "Deux tiers"], [9, "Trois quarts"], [12, "Toute la largeur"]];
   var MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-  var TYPES = { indicateur: "Indicateur chiffré", graphique: "Graphique", tableau: "Tableau", texte: "Texte" };
+  var TYPES = { indicateur: "Indicateur chiffré", valeur: "Valeur unique (texte ou date)", graphique: "Graphique", tableau: "Tableau", texte: "Texte" };
   var OPS_PAR_FAMILLE = {
     texte: ["parmi", "hors", "contient", "egal", "different", "vide", "rempli"],
     liste: ["parmi", "hors", "contient", "vide", "rempli"],
@@ -240,10 +240,22 @@
   function champsCommuns(ch, b) {
     var h = texte(ch.concat(["titre"]), "Titre du bloc");
     h += texte(ch.concat(["sousTitre"]), "Sous-titre", { aide: "Facultatif : précise ce qui est compté ou la période." });
-    h += choix(ch.concat(["largeur"]), "Largeur", LARGEURS, { nombre: true, defaut: b.type === "indicateur" ? 3 : 6 });
+    h += choix(ch.concat(["largeur"]), "Largeur", LARGEURS, { nombre: true, defaut: b.type === "indicateur" || b.type === "valeur" ? 3 : 6 });
     if (b.type !== "texte") {
       h += choix(ch.concat(["table"]), "Table de données", [["", "— Choisir une table —"]].concat(nomsTables().map(function (n) { return [n, n + (E.schema.tables[n].resume ? " (table de synthèse)" : "")]; })));
     }
+    return h;
+  }
+
+  function formValeur(ch, b) {
+    var h = "<h4 class=\"fr-h6 ed-titre\">Valeur affichée</h4>" + colonne(ch.concat(["colonne"]), "Colonne à afficher", b.table, { vide: "— Choisir une colonne —" });
+    h += choix(ch.concat(["choix"]), "Quelle valeur", [["derniere", "La dernière valeur renseignée"], ["premiere", "La première valeur renseignée"], ["max", "La plus grande (date la plus récente, nombre le plus élevé)"], ["min", "La plus petite (date la plus ancienne, nombre le plus bas)"]], { defaut: "derniere", aide: "Une seule valeur est affichée, lue dans la table (les filtres du tableau de bord ne la modifient pas)." });
+    if (!b.choix || b.choix === "derniere" || b.choix === "premiere") {
+      h += colonne(ch.concat(["triColonne"]), "Ranger les lignes selon (facultatif)", b.table, { vide: "— Ordre de la table —", aide: "Par exemple une date, pour que « dernière » soit la plus récente." });
+    }
+    h += texte(ch.concat(["libelleValeur"]), "Texte sous la valeur", { aide: "Par exemple « dernière mise à jour des données »." });
+    h += formatChamps(ch);
+    h += couleur(ch.concat(["accent"]), "Couleur du filet supérieur");
     return h;
   }
 
@@ -394,6 +406,7 @@
       return h + texte(ch.concat(["contenu"]), "Texte", { multiligne: true, lignes: 8, aide: "Une ligne vide sépare les paragraphes. **gras**, *italique*, « - » en début de ligne pour une liste, « ### » pour un intertitre, [texte](https://…) pour un lien." });
     }
     if (!b.table) { return h + "<p class=\"fr-text--sm\">Choisissez la table où se trouvent les données.</p>"; }
+    if (b.type === "valeur") { h += formValeur(ch, b); h += "<h4 class=\"fr-h6 ed-titre\">Lignes prises en compte</h4>" + liste(ch.concat(["filtres"]), "", function (c2) { return filtre(c2, b.table); }, {}, "Ajouter une condition"); return h; }
     if (b.type === "indicateur") { h += formIndicateur(ch, b); }
     else if (b.type === "tableau") { h += formTableau(ch, b); }
     else { h += formGraphique(ch, b); }
@@ -418,11 +431,12 @@
     h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Téléchargements proposés aux lecteurs</p>" +
       caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
       caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +
+      caseInverse(chTb().concat(["impression"]), "Bouton « Imprimer le tableau de bord »") +
       "<p class=\"fr-hint-text fr-mb-2w\">Masquer un bouton ne protège pas les données : la page publique lit le document comme un visiteur anonyme (voir l'onglet Publication). Le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.</p></div>";
     h += "</div>";
 
     h += "<div class=\"ed-panneau ed-ajout\"><p class=\"fr-text--bold fr-mb-1w\">Ajouter un bloc</p><ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\">" +
-      ["indicateur", "graphique", "tableau", "texte"].map(function (k) { return "<li><button type=\"button\" class=\"fr-btn fr-btn--secondary\" data-action=\"ajouter-bloc\" data-type=\"" + k + "\">" + TYPES[k] + "</button></li>"; }).join("") + "</ul>" +
+      ["indicateur", "valeur", "graphique", "tableau", "texte"].map(function (k) { return "<li><button type=\"button\" class=\"fr-btn fr-btn--secondary\" data-action=\"ajouter-bloc\" data-type=\"" + k + "\">" + TYPES[k] + "</button></li>"; }).join("") + "</ul>" +
       "<details class=\"ed-proposer\"" + (t.blocs.length ? "" : " open") + "><summary class=\"fr-text--sm\">Proposer automatiquement des blocs à partir d'une table</summary>" +
       "<div class=\"ed-ligne-form\"><div class=\"fr-select-group\"><label class=\"fr-label\" for=\"table-proposee\">Table</label><select class=\"fr-select\" id=\"table-proposee\">" +
       nomsTables().map(function (n) { return "<option" + (n === E.hote ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>" +
@@ -436,7 +450,7 @@
       h += "<section class=\"ed-bloc" + (ouvert ? " est-ouvert" : "") + "\" aria-label=\"" + esc(b.titre || TYPES[b.type]) + "\"><div class=\"ed-bloc__entete\">" +
         "<button type=\"button\" class=\"ed-choisir\" data-action=\"ouvrir\" data-id=\"" + esc(b.id) + "\" aria-expanded=\"" + ouvert + "\">" +
         "<span class=\"fr-badge fr-badge--sm fr-badge--no-icon fr-badge--blue-ecume\">" + esc(TYPES[b.type] || b.type) + "</span> <span class=\"ed-bloc__titre\">" + esc(b.titre || "Sans titre") + "</span>" +
-        " <span class=\"fr-text--xs ed-gris\">" + esc((LARGEURS.find(function (l) { return l[0] === (b.largeur || (b.type === "indicateur" ? 3 : 6)); }) || [0, ""])[1].toLowerCase()) + (b.table ? " · " + esc(b.table) : "") + "</span></button>" +
+        " <span class=\"fr-text--xs ed-gris\">" + esc((LARGEURS.find(function (l) { return l[0] === (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)); }) || [0, ""])[1].toLowerCase()) + (b.table ? " · " + esc(b.table) : "") + "</span></button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-up-line\" title=\"Monter\" data-action=\"monter\" data-i=\"" + i + "\"" + (i === 0 ? " disabled" : "") + ">Monter</button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-down-line\" title=\"Descendre\" data-action=\"descendre\" data-i=\"" + i + "\"" + (i === t.blocs.length - 1 ? " disabled" : "") + ">Descendre</button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-file-copy-line\" title=\"Dupliquer\" data-action=\"dupliquer\" data-i=\"" + i + "\">Dupliquer</button>" +
@@ -754,7 +768,8 @@
       case "ouvrir": E.ouvert = E.ouvert === b.getAttribute("data-id") ? null : b.getAttribute("data-id"); afficher(); return;
       case "ajouter-bloc":
         var type = b.getAttribute("data-type");
-        var nb = { id: nouvelId(), type: type, titre: type === "texte" ? "À savoir" : "", largeur: type === "indicateur" ? 3 : type === "texte" ? 12 : 6 };
+        var nb = { id: nouvelId(), type: type, titre: type === "texte" ? "À savoir" : "", largeur: type === "indicateur" || type === "valeur" ? 3 : type === "texte" ? 12 : 6 };
+        if (type === "valeur") { nb.choix = "derniere"; }
         if (type !== "texte") { nb.table = blocs.length && blocs[blocs.length - 1].table ? blocs[blocs.length - 1].table : (E.schema.tables[E.hote] ? E.hote : ""); nb.mesures = [{ fonction: "nombre" }]; }
         if (type === "graphique") { nb.forme = "barres"; }
         blocs.push(nb); E.ouvert = nb.id; modifie(true); afficher();

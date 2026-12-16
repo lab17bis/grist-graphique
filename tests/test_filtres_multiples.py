@@ -3,9 +3,9 @@ Lancer un serveur à la racine, puis : PORT=… python3 tests/test_filtres_multi
 import os, json
 from playwright.sync_api import sync_playwright
 ok = ko = 0
-def verifier(nom, cond):
+def verifier(nom, cond, detail=''):
     global ok, ko
-    print(('OK   ' if cond else 'ÉCHEC ') + nom); ok += bool(cond); ko += (not cond)
+    print(('OK   ' if cond else 'ÉCHEC ') + nom + ('' if cond else ' — ' + str(detail))); ok += bool(cond); ko += (not cond)
 racine = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 d = json.load(open(os.path.join(racine, 'exemples', 'demo.json')))
 L = d['tables']['Demandes']['lignes']
@@ -37,6 +37,8 @@ with sync_playwright() as p:
     verifier('« Tous » remet le total', kpi() == str(len(L)))
     pg.select_option('.tb-filtre select', 'annee'); pg.wait_for_timeout(400)
     verifier('période année : bornes en clair « Du … au … »', pg.inner_text('.tb-filtre__bornes').startswith('Du '))
+    hauts = pg.evaluate("() => Array.from(document.querySelectorAll('.tb-filtre')).map(g => Math.round(g.querySelector('select, summary').getBoundingClientRect().top))")
+    verifier('filtres alignés : même haut de champ', len(hauts) >= 2 and max(hauts) - min(hauts) <= 1, hauts)
     verifier('aucune erreur JavaScript', not erreurs)
     if erreurs: print(erreurs)
     b.close()
