@@ -430,6 +430,8 @@
     h += texte(chTb().concat(["introduction"]), "Introduction", { multiligne: true, lignes: 2 });
     h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Alertes</p>" +
       caseInverse(chTb().concat(["alertes"]), "Alerte en haut de page quand des indicateurs sont critiques ou à surveiller", "Utilise les seuils réglés dans chaque indicateur ; sans seuil, rien ne s'affiche.") + "</div>";
+    h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Partage</p>" +
+      caseInverse(chTb().concat(["partage"]), "Bouton « Partager les filtres » pour les lecteurs", "Donne un lien (page ouverte hors de Grist) ou un code à coller (dans Grist) qui retrouve les filtres choisis.") + "</div>";
     h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Téléchargements proposés aux lecteurs</p>" +
       caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
       caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +

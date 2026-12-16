@@ -930,6 +930,60 @@
     return "Du " + dateLongue(deb) + " au " + dateLongue(fin - 86400);
   }
 
+  /* ---------- Partage de l'état des filtres ---------- */
+
+  // L'état (filtres choisis + clics sur les graphiques) devient un court texte, collé tel quel dans un lien ou envoyé en code.
+  function enBase64Url(txt) { return btoa(unescape(encodeURIComponent(txt))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function deBase64Url(b) {
+    b = b.replace(/-/g, "+").replace(/_/g, "/");
+    while (b.length % 4) { b += "="; }
+    return decodeURIComponent(escape(atob(b)));
+  }
+  function etatEnCode(etat) {
+    var s = {};
+    Object.keys(etat.selections).forEach(function (k) {
+      var x = etat.selections[k];
+      if (!x) { return; }
+      if (x.periode) { s[k] = { p: x.periode }; }
+      else if (x.valeurs && x.valeurs.length) { s[k] = { v: x.valeurs }; }
+    });
+    var c = etat.croises.map(function (f) { return { colonne: f.colonne, cle: f.cle, libelle: f.libelle, nomColonne: f.nomColonne, axe: f.axe }; });
+    if (!Object.keys(s).length && !c.length) { return ""; }
+    return enBase64Url(JSON.stringify({ v: 1, s: s, c: c }));
+  }
+  // Lit un code ou un lien complet reçu. Ne garde que ce qui existe encore dans ce tableau de bord (filtre, valeur, période) :
+  // le reste est compté dans `ignores`. Renvoie null si le texte n'est pas un code valide.
+  function codeEnEtat(texte, tb, donnees) {
+    var code = String(texte || "").trim();
+    var m = /[?&#]filtres=([^&#\s]+)/.exec(code);
+    if (m) { code = m[1]; }
+    var o;
+    try { o = JSON.parse(deBase64Url(code)); } catch (e) { return null; }
+    if (!o || o.v !== 1 || typeof o.s !== "object" || !Array.isArray(o.c)) { return null; }
+    var etat = { selections: {}, croises: [] }, ignores = 0;
+    var court = function (x) { return String(x).slice(0, 120); };
+    Object.keys(o.s || {}).forEach(function (k) {
+      var f = (tb.filtres || []).filter(function (g) { return (g.id || g.colonne) === k; })[0], x = o.s[k];
+      if (!f || !x) { ignores++; return; }
+      if (familleFiltre(f, donnees) === "date") {
+        if (x.p && C.PERIODES.some(function (p) { return p[0] === x.p; })) { etat.selections[k] = { colonne: f.colonne, periode: x.p, correspondances: f.correspondances }; } else { ignores++; }
+      } else {
+        var dispo = valeursFiltre(f, donnees).map(String);
+        var vs = (Array.isArray(x.v) ? x.v : []).map(String).filter(function (v) { return dispo.indexOf(v) >= 0; });
+        if (f.multiple === false) { vs = vs.slice(0, 1); }
+        if (vs.length) { etat.selections[k] = { colonne: f.colonne, valeurs: vs, correspondances: f.correspondances }; }
+        if (!vs.length || vs.length < (Array.isArray(x.v) ? x.v.length : 0)) { ignores++; }
+      }
+    });
+    o.c.slice(0, 10).forEach(function (f) {
+      var ok = f && typeof f.colonne === "string" && f.axe && typeof f.axe === "object" && typeof f.axe.colonne === "string" &&
+        ["string", "number", "boolean"].indexOf(typeof f.cle) >= 0 && typeof f.libelle === "string";
+      if (!ok) { ignores++; return; }
+      etat.croises.push({ colonne: f.colonne, cle: f.cle, libelle: court(f.libelle), nomColonne: court(f.nomColonne || f.colonne), axe: f.axe });
+    });
+    return { etat: etat, ignores: ignores };
+  }
+
   function monter(conteneur, opts) {
     var tb = completerTableau(opts.tableau);
     var donnees = opts.donnees || {};
@@ -944,6 +998,13 @@
       }
     });
 
+    var ignoresInitiaux = 0;
+    if (opts.filtresInitiaux) {
+      var ini = codeEnEtat(opts.filtresInitiaux, tb, donnees);
+      if (ini) { etat.selections = ini.etat.selections; etat.croises = ini.etat.croises; ignoresInitiaux = ini.ignores; }
+      else { ignoresInitiaux = -1; }
+    }
+
     conteneur.innerHTML = "";
     var racine = el("div", "tb");
     conteneur.appendChild(racine);
@@ -954,16 +1015,76 @@
       if (tb.miseAJour !== false && opts.dateDonnees) { tete.appendChild(el("p", "fr-text--xs tb-note", "Données au " + esc(opts.dateDonnees))); }
       racine.appendChild(tete);
     }
-    if (tb.impression !== false && opts.interactif !== false) {
+    var partagePanneau = null, partageMaj = function () {};
+    if ((tb.impression !== false || tb.partage !== false) && opts.interactif !== false) {
       var outilsImp = el("div", "tb-impression-outils");
-      var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
-      bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
-      bimp.addEventListener("click", function () { imprimer(); });
-      outilsImp.appendChild(bimp);
+      if (tb.impression !== false) {
+        var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
+        bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
+        bimp.addEventListener("click", function () { imprimer(); });
+        outilsImp.appendChild(bimp);
+      }
+      if (tb.partage !== false) {
+        var bpart = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-share-line fr-btn--icon-left" + (tb.impression !== false ? " fr-ml-1w" : ""), "Partager les filtres");
+        bpart.type = "button"; bpart.setAttribute("aria-expanded", "false");
+        bpart.title = "Donne un " + (opts.baseLien ? "lien" : "code") + " qui retrouve les filtres choisis";
+        outilsImp.appendChild(bpart);
+        partagePanneau = el("div", "tb-partage"); partagePanneau.hidden = true;
+        var pid = uid("partage"), enLien = !!opts.baseLien;
+        partagePanneau.innerHTML =
+          "<div class=\"fr-input-group\"><label class=\"fr-label\" for=\"" + pid + "-sortie\">" + (enLien ? "Lien à partager" : "Code à partager") +
+          "<span class=\"fr-hint-text\">" + (enLien ? "Ouvre ce tableau de bord avec les mêmes filtres." : "À envoyer : la personne le colle dans « Appliquer un code reçu » de son tableau de bord.") + "</span></label>" +
+          "<div class=\"tb-partage__ligne\"><input class=\"fr-input\" type=\"text\" readonly id=\"" + pid + "-sortie\"><button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm\" data-act=\"copier\">Copier</button></div></div>" +
+          "<div class=\"fr-input-group\"><label class=\"fr-label\" for=\"" + pid + "-entree\">Appliquer un code reçu<span class=\"fr-hint-text\">Remplace les filtres choisis actuellement.</span></label>" +
+          "<div class=\"tb-partage__ligne\"><input class=\"fr-input\" type=\"text\" id=\"" + pid + "-entree\"><button type=\"button\" class=\"fr-btn fr-btn--secondary fr-btn--sm\" data-act=\"appliquer\">Appliquer</button></div></div>" +
+          "<p class=\"fr-message tb-partage__message\" role=\"status\" aria-live=\"polite\"></p>";
+        outilsImp.appendChild(partagePanneau);
+        var sortie = partagePanneau.querySelector("#" + pid + "-sortie"), entree = partagePanneau.querySelector("#" + pid + "-entree"), msg = partagePanneau.querySelector(".tb-partage__message");
+        partageMaj = function () {
+          var code = etatEnCode(etat), u;
+          if (enLien && code) { try { u = new URL(opts.baseLien); u.searchParams.set("filtres", code); } catch (e) { u = null; } }
+          sortie.value = !code ? "" : (enLien && u ? u.href : code);
+          sortie.placeholder = "Aucun filtre choisi pour l'instant";
+          partagePanneau.querySelector("[data-act=copier]").disabled = !code;
+        };
+        bpart.addEventListener("click", function () {
+          partagePanneau.hidden = !partagePanneau.hidden;
+          bpart.setAttribute("aria-expanded", partagePanneau.hidden ? "false" : "true");
+          msg.textContent = ""; msg.className = "fr-message tb-partage__message"; partageMaj();
+        });
+        partagePanneau.addEventListener("click", function (ev) {
+          var a = ev.target.closest("[data-act]");
+          if (!a) { return; }
+          if (a.getAttribute("data-act") === "copier") {
+            sortie.focus(); sortie.select();
+            var ok = function () { msg.className = "fr-message fr-message--valid tb-partage__message"; msg.textContent = "Copié."; };
+            var secours = function () {
+              var r = false; try { r = document.execCommand("copy"); } catch (e) { r = false; }
+              if (r) { ok(); } else { msg.className = "fr-message tb-partage__message"; msg.textContent = "Le texte est sélectionné : copiez-le avec Ctrl+C (ou ⌘+C)."; }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(sortie.value).then(ok, secours); } else { secours(); }
+          } else {
+            var r = codeEnEtat(entree.value, tb, donnees);
+            if (!entree.value.trim()) { msg.className = "fr-message fr-message--error tb-partage__message"; msg.textContent = "Collez d'abord un code ou un lien."; return; }
+            if (!r) { msg.className = "fr-message fr-message--error tb-partage__message"; msg.textContent = "Ce texte n'est pas un code de filtres valide."; return; }
+            etat.selections = r.etat.selections; etat.croises = r.etat.croises;
+            construireFiltres(); rendreBlocs();
+            entree.value = "";
+            msg.className = "fr-message " + (r.ignores ? "fr-message--info" : "fr-message--valid") + " tb-partage__message";
+            msg.textContent = r.ignores ? "Filtres appliqués. " + r.ignores + " élément" + (r.ignores > 1 ? "s ne figurent" : " ne figure") + " plus dans ce tableau de bord et " + (r.ignores > 1 ? "ont été ignorés." : "a été ignoré.") : "Filtres appliqués.";
+          }
+        });
+      }
       racine.appendChild(outilsImp);
     }
     var derive = el("div", "tb-derive");
     racine.appendChild(derive);
+    if (ignoresInitiaux !== 0 && opts.interactif !== false) {
+      var avis = el("div", "fr-alert fr-alert--info fr-alert--sm tb-avis-filtres");
+      avis.setAttribute("role", "status");
+      avis.innerHTML = "<p>" + (ignoresInitiaux < 0 ? "Le lien reçu contient des filtres illisibles : le tableau de bord s'affiche sans eux." : "Le lien reçu ne s'applique pas entièrement : " + ignoresInitiaux + " filtre" + (ignoresInitiaux > 1 ? "s ne figurent" : " ne figure") + " plus dans ce tableau de bord.") + "</p>";
+      racine.appendChild(avis);
+    }
     var barre = el("div", "tb-filtres");
     racine.appendChild(barre);
     var resumeImp = el("p", "tb-impression-filtres");
@@ -1111,6 +1232,7 @@
         }
       });
       afficherDerive(enAlerte);
+      if (partagePanneau && !partagePanneau.hidden) { partageMaj(); }
       if (opts.surChangement) { opts.surChangement(etat); }
     }
 

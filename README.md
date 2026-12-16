@@ -46,6 +46,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 - **Seuils d'alerte** : un indicateur peut porter deux seuils (« À surveiller », « Critique ») et le sens favorable. Il affiche alors un statut vert, orange ou rouge, en texte et en couleur. Utile pour le management visuel ([grist-management](https://github.com/lab17bis/grist-management)).
 - **Accessibilité** : chaque graphique a sa table de données (« Voir les données »), une description pour les lecteurs d'écran, et des motifs pour distinguer les couleurs sans se fier à la teinte (automatiques au-delà de 4 couleurs, réglables : automatique, toujours, jamais).
 - **Alertes** : quand des indicateurs ont franchi leur seuil, une alerte du Système de design de l'État s'affiche en haut (une par gravité, avec un lien vers chaque indicateur). Elle suit les filtres choisis et se retire dans les réglages.
+- **Partage des filtres** : un bouton donne un lien (page ouverte hors de Grist) ou un code (dans Grist) qui retrouve les filtres choisis, y compris les clics sur les graphiques. Le code ne reprend que ce qui existe encore dans le tableau de bord. Il se retire dans les réglages.
 - **Exports** : image PNG de chaque graphique, données CSV de chaque bloc, impression du tableau de bord. Les boutons *Image* et *Données* se retirent séparément pour chaque tableau de bord (*Réglages › Blocs*, « Téléchargements proposés aux lecteurs »). Retirer un bouton ne protège pas les données (voir « Page publique » plus bas) : c'est un choix d'affichage.
 
 ## Le brancher en 5 minutes
