@@ -515,15 +515,16 @@
       var base = etat ? filtresGlobaux(toutes, t.colonnes, etat, ctx, cmp.colonne, b.table) : toutes;
       var avant = C.filtrer(base, [{ colonne: cmp.colonne, operateur: "periode", valeur: pairs[cmp.periode] || "annee-precedente" }], t.colonnes, ctx);
       var va = C.agreger(actuel, m, t.colonnes, ctx), vp = C.agreger(avant, m, t.colonnes, ctx);
-      h = "<p class=\"tb-kpi__valeur\">" + esc(C.format(va, f)) + "</p>" + (b.libelleValeur ? "<p class=\"tb-kpi__libelle\">" + esc(b.libelleValeur) + "</p>" : "");
+      // La valeur affichée reste celle des filtres choisis (période « tout » comprise) : la comparaison ne coupe jamais le chiffre.
+      var egal = Math.abs((va || 0) - (v || 0)) < 1e-9;
+      var libActuel = (C.PERIODES.find(function (p) { return p[0] === cmp.periode; }) || [0, cmp.periode === "mois" ? "Mois en cours" : "Année en cours"])[1].toLowerCase();
       if (vp) {
         var d = 100 * (va - vp) / Math.abs(vp);
         var hausse = d > 0, bon = b.sensFavorable === "baisse" ? !hausse : hausse;
         h += "<p class=\"fr-badge fr-badge--sm fr-badge--no-icon " + (Math.abs(d) < 0.5 ? "" : bon ? "fr-badge--success" : "fr-badge--error") + "\">" +
           (hausse ? "▲ +" : d < 0 ? "▼ " : "") + esc(C.format(d, { decimales: 0 })) + " % <span class=\"fr-sr-only\">par rapport à la période précédente</span></p>" +
-          " <span class=\"fr-text--xs tb-kpi__comparaison\">vs " + esc((C.PERIODES.find(function (p) { return p[0] === (pairs[cmp.periode] || "annee-precedente"); }) || [0, ""])[1].toLowerCase()) + " (" + esc(C.format(vp, f)) + ")</span>";
+          " <span class=\"fr-text--xs tb-kpi__comparaison\">" + (egal ? "" : esc(libActuel) + " (" + esc(C.format(va, f)) + ") ") + "vs " + esc((C.PERIODES.find(function (p) { return p[0] === (pairs[cmp.periode] || "annee-precedente"); }) || [0, ""])[1].toLowerCase()) + " (" + esc(C.format(vp, f)) + ")</span>";
       }
-      v = va;
     }
     // Objectif : barre de progression.
     if (b.objectif !== undefined && b.objectif !== null && b.objectif !== "" && Number(b.objectif)) {
@@ -872,6 +873,29 @@
     return fam;
   }
 
+  // Début et fin d'une période de filtre, écrits en toutes lettres (« Du 1er janvier 2026 au 31 décembre 2026 »).
+  function dateLongue(sec) { return new Date(sec * 1000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
+  function bornesEnClair(f, periode, donnees, moisDebut, maintenant) {
+    var b;
+    if (periode) { b = C.bornes(periode, maintenant, moisDebut); }
+    else {
+      var mn = Infinity, mx = -Infinity;
+      Object.keys(donnees).forEach(function (n) {
+        if (f.table && f.table !== n) { return; }
+        var col = colonneFiltre(f, n), t = donnees[n];
+        if (!t.colonnes[col]) { return; }
+        t.lignes.forEach(function (r) { var v = r[col]; if (typeof v === "number" && isFinite(v)) { if (v < mn) { mn = v; } if (v > mx) { mx = v; } } });
+      });
+      if (!isFinite(mn)) { return "Toutes les dates"; }
+      return "Toutes les dates : du " + dateLongue(mn) + " au " + dateLongue(mx);
+    }
+    var deb = b[0], fin = b[1];
+    if (!isFinite(deb) && !isFinite(fin)) { return "Toutes les dates"; }
+    if (!isFinite(deb)) { return "Jusqu'au " + dateLongue(fin - 86400); }
+    if (!isFinite(fin)) { return "À partir du " + dateLongue(deb); }
+    return "Du " + dateLongue(deb) + " au " + dateLongue(fin - 86400);
+  }
+
   function monter(conteneur, opts) {
     var tb = completerTableau(opts.tableau);
     var donnees = opts.donnees || {};
@@ -913,23 +937,46 @@
         var key = f.id || f.colonne;
         var fam = familleFiltre(f, donnees);
         var i = uid("filtre");
-        var g = el("div", "fr-select-group tb-filtre");
-        var opt;
         var s = etat.selections[key] || {};
+        var g = el("div", "fr-select-group tb-filtre");
         if (fam === "date") {
-          opt = "<option value=\"\">Toutes les dates</option>" + C.PERIODES.map(function (p) { return "<option value=\"" + p[0] + "\"" + (s.periode === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("");
+          var opt = "<option value=\"\">Toutes les dates</option>" + C.PERIODES.map(function (p) { return "<option value=\"" + p[0] + "\"" + (s.periode === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("");
+          g.innerHTML = "<label class=\"fr-label\" for=\"" + i + "\">" + esc(f.libelle || f.colonne) + "</label><select class=\"fr-select\" id=\"" + i + "\">" + opt + "</select><p class=\"fr-hint-text tb-filtre__bornes\">" + esc(bornesEnClair(f, s.periode, donnees, tb.moisDebut, opts.maintenant)) + "</p>";
+          g.querySelector("select").addEventListener("change", function (ev) {
+            var v = ev.target.value;
+            if (!v) { delete etat.selections[key]; }
+            else { etat.selections[key] = { colonne: f.colonne, periode: v, correspondances: f.correspondances }; }
+            g.querySelector(".tb-filtre__bornes").textContent = bornesEnClair(f, v, donnees, tb.moisDebut, opts.maintenant);
+            rendreBlocs();
+          });
         } else {
-          opt = "<option value=\"\">" + esc(f.libelleTous || "Tout") + "</option>" + valeursFiltre(f, donnees).map(function (v) {
-            return "<option value=\"" + esc(v) + "\"" + ((s.valeurs || []).indexOf(v) >= 0 ? " selected" : "") + ">" + esc(v) + "</option>";
-          }).join("");
+          var multiple = f.multiple !== false, vals = valeursFiltre(f, donnees), choisies = s.valeurs || [];
+          var resume = choisies.length ? choisies.join(", ") : (f.libelleTous || "Tout");
+          g.className = "fr-input-group tb-filtre tb-filtre--liste";
+          g.innerHTML = "<span class=\"fr-label\" id=\"" + i + "-l\">" + esc(f.libelle || f.colonne) + "</span><details class=\"tb-multi\"><summary class=\"fr-select tb-multi__resume\" aria-labelledby=\"" + i + "-l\">" + esc(resume) + "</summary>" +
+            "<div class=\"tb-multi__liste\" role=\"group\" aria-labelledby=\"" + i + "-l\">" +
+            "<div class=\"" + (multiple ? "fr-checkbox-group" : "fr-radio-group") + " fr-checkbox-group--sm tb-multi__option\"><input type=\"" + (multiple ? "checkbox" : "radio") + "\" name=\"" + i + "\" id=\"" + i + "-tous\" value=\"\"" + (choisies.length ? "" : " checked") + "><label class=\"fr-label\" for=\"" + i + "-tous\">" + esc(f.libelleTous || "Tout") + "</label></div>" +
+            vals.map(function (v, k) {
+              return "<div class=\"" + (multiple ? "fr-checkbox-group" : "fr-radio-group") + " fr-checkbox-group--sm tb-multi__option\"><input type=\"" + (multiple ? "checkbox" : "radio") + "\" name=\"" + i + "\" id=\"" + i + "-" + k + "\" value=\"" + esc(v) + "\"" + (choisies.indexOf(v) >= 0 ? " checked" : "") + "><label class=\"fr-label\" for=\"" + i + "-" + k + "\">" + esc(v) + "</label></div>";
+            }).join("") + "</div></details>";
+          var det = g.querySelector("details");
+          g.addEventListener("change", function (ev) {
+            var cases = Array.prototype.slice.call(g.querySelectorAll("input"));
+            if (ev.target.value === "") { cases.forEach(function (c) { c.checked = c === ev.target; }); }
+            else if (multiple) { g.querySelector("input[value=\"\"]").checked = false; }
+            var choix = cases.filter(function (c) { return c.checked && c.value !== ""; }).map(function (c) { return c.value; });
+            if (!choix.length) { delete etat.selections[key]; }
+            else { etat.selections[key] = { colonne: f.colonne, valeurs: choix, correspondances: f.correspondances }; }
+            var ouvert = det.open; rendreBlocs();
+            // Le résumé se met à jour sans reconstruire la liste : on garde le panneau ouvert pour cocher d'autres valeurs.
+            g.querySelector(".tb-multi__resume").textContent = choix.length ? choix.join(", ") : (f.libelleTous || "Tout");
+            if (!choix.length && ev.target.value !== "") { g.querySelector("input[value=\"\"]").checked = true; }
+            det.open = ouvert;
+          });
+          // Le panneau se referme au clic ailleurs ou à Échap.
+          document.addEventListener("click", function (ev) { if (det.open && !g.contains(ev.target)) { det.open = false; } });
+          det.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { det.open = false; det.querySelector("summary").focus(); } });
         }
-        g.innerHTML = "<label class=\"fr-label\" for=\"" + i + "\">" + esc(f.libelle || f.colonne) + "</label><select class=\"fr-select\" id=\"" + i + "\">" + opt + "</select>";
-        g.querySelector("select").addEventListener("change", function (ev) {
-          var v = ev.target.value;
-          if (!v) { delete etat.selections[key]; }
-          else { etat.selections[key] = fam === "date" ? { colonne: f.colonne, periode: v, correspondances: f.correspondances } : { colonne: f.colonne, valeurs: [v], correspondances: f.correspondances }; }
-          rendreBlocs();
-        });
         form.appendChild(g);
       });
       barre.appendChild(form);

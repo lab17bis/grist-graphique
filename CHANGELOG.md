@@ -2,6 +2,12 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-16 (filtres et comparaison)
+- Indicateur avec comparaison : le chiffre affiché reste celui des filtres choisis. Avec la période « Toutes les dates », il n'est plus réduit à l'année en cours ; l'évolution précise alors la période comparée (« Année en cours (n) vs année précédente (m) »).
+- Filtres de valeurs : choix multiples (cases à cocher), libellé choisi affiché en entier sur plusieurs lignes. Réglage `multiple: false` sur un filtre pour revenir au choix unique.
+- Filtre de période : début et fin écrits en clair sous la liste (« Du 1 janvier 2026 au 31 décembre 2026 »), ou étendue des données pour « Toutes les dates ».
+- Nouveau test : `tests/test_filtres_multiples.py`.
+
 ## 2026-12-15 (Alignement)
 - Éditeur : champs d'une même ligne alignés par le bas
 
