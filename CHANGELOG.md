@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-16 (alertes de dérive)
+- Alerte DSFR en haut du tableau de bord quand des indicateurs sont « Critique » ou « À surveiller » (selon leurs seuils et les filtres choisis) : une alerte par gravité, chaque indicateur est un lien qui mène au bloc. Rien ne s'affiche quand tout est conforme. Réglable (*Réglages › Blocs*, « Alertes »). Rien ne change pour les tableaux de bord existants sans seuil.
+
 ## 2026-12-16 (impression et valeur unique)
 - Bouton *Imprimer le tableau de bord* : ouvre une version complète, avec les filtres choisis écrits en tête, les tableaux sans coupure ni défilement et le texte des cellules à la ligne. Réglage *Bouton « Imprimer »* dans *Blocs*, pour le retirer.
 - Nouveau bloc *Valeur unique* : affiche une seule cellule d'une table (état d'une démarche, date de dernière mise à jour, plus grande date ou valeur…). Dates en toutes lettres, choix avec la couleur de Grist, nombres formatés. Les filtres du tableau de bord ne la modifient pas ; les conditions du bloc, oui.

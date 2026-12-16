@@ -962,6 +962,8 @@
       outilsImp.appendChild(bimp);
       racine.appendChild(outilsImp);
     }
+    var derive = el("div", "tb-derive");
+    racine.appendChild(derive);
     var barre = el("div", "tb-filtres");
     racine.appendChild(barre);
     var resumeImp = el("p", "tb-impression-filtres");
@@ -1092,6 +1094,7 @@
         grille.innerHTML = "<div class=\"fr-col-12\"><p class=\"tb-note\">Ce tableau de bord ne contient encore aucun bloc.</p></div>";
         return;
       }
+      var enAlerte = [];
       tb.blocs.forEach(function (b) {
         var col = el("div", "fr-col-12 fr-col-md-" + (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)));
         var carte = el("section");
@@ -1101,11 +1104,39 @@
         try {
           var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports === false ? false : tb.exports });
           if (r.graphique) { graphiques.push(r.graphique); }
+          var code = carte.classList.contains("tb-bloc--statut-rouge") ? "rouge" : carte.classList.contains("tb-bloc--statut-orange") ? "orange" : "";
+          if (code) { enAlerte.push({ code: code, titre: b.titre || "Indicateur", carte: carte }); }
         } catch (e) {
           carte.innerHTML = "<p class=\"fr-text--sm tb-note\">Ce bloc n'a pas pu être calculé (" + esc(e.message) + ").</p>";
         }
       });
+      afficherDerive(enAlerte);
       if (opts.surChangement) { opts.surChangement(etat); }
+    }
+
+    // Alertes : indicateurs passés en « Critique » ou « À surveiller » (valeurs calculées avec les filtres choisis).
+    function afficherDerive(liste) {
+      derive.innerHTML = "";
+      if (tb.alertes === false || opts.interactif === false || !liste.length) { return; }
+      [["rouge", "error", "Critique"], ["orange", "warning", "À surveiller"]].forEach(function (g) {
+        var xs = liste.filter(function (x) { return x.code === g[0]; });
+        if (!xs.length) { return; }
+        var a = el("div", "fr-alert fr-alert--" + g[1] + " fr-alert--sm tb-derive__alerte");
+        a.setAttribute("role", "status");
+        a.appendChild(el("h" + (n + 1), "fr-alert__title", xs.length + (xs.length > 1 ? " indicateurs : " : " indicateur : ") + g[2].toLowerCase()));
+        var ul = el("ul", "tb-derive__liste");
+        xs.forEach(function (x) {
+          var li = el("li"), b = el("button", "fr-link fr-link--sm", esc(x.titre));
+          b.type = "button";
+          b.addEventListener("click", function () {
+            x.carte.scrollIntoView({ behavior: "smooth", block: "center" });
+            x.carte.setAttribute("tabindex", "-1"); x.carte.focus({ preventScroll: true });
+          });
+          li.appendChild(b); ul.appendChild(li);
+        });
+        a.appendChild(ul);
+        derive.appendChild(a);
+      });
     }
 
     function redimensionner() { graphiques.forEach(function (g) { g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }

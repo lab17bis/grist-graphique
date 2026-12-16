@@ -104,3 +104,10 @@
 .tb-filtre .fr-label { display: block; margin-bottom: .5rem; }
 .tb-filtre .fr-select, .tb-multi__resume { margin-top: 0; min-height: 2.5rem; }
 .tb-filtre--liste, .tb-filtre.fr-select-group { margin-bottom: .75rem; }
+
+/* Alertes de dérive (indicateurs critiques ou à surveiller) : composant alerte du DSFR. */
+.tb-derive:not(:empty) { margin-bottom: 1.5rem; }
+.tb-derive__alerte + .tb-derive__alerte { margin-top: 1rem; }
+.tb-derive__liste { margin: .5rem 0 0; padding-left: 1.25rem; }
+.tb-derive__liste li { margin-bottom: .25rem; }
+@media print { .tb-derive__alerte { break-inside: avoid; } }

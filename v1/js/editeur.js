@@ -428,6 +428,8 @@
     h += "<div class=\"ed-deux\">" + texte(chTb().concat(["titre"]), "Titre du tableau de bord") +
       choix(chTb().concat(["moisDebut"]), "L'année commence en", MOIS.map(function (m, i) { return [i + 1, m]; }), { nombre: true, defaut: 1, aide: "Septembre pour une année scolaire, par exemple." }) + "</div>";
     h += texte(chTb().concat(["introduction"]), "Introduction", { multiligne: true, lignes: 2 });
+    h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Alertes</p>" +
+      caseInverse(chTb().concat(["alertes"]), "Alerte en haut de page quand des indicateurs sont critiques ou à surveiller", "Utilise les seuils réglés dans chaque indicateur ; sans seuil, rien ne s'affiche.") + "</div>";
     h += "<div class=\"ed-sous-liste\"><p class=\"fr-text--sm fr-text--bold fr-mb-1w\">Téléchargements proposés aux lecteurs</p>" +
       caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
       caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +
