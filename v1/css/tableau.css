@@ -74,10 +74,12 @@
 /* Filtres : liste à choix multiples, libellé complet sur plusieurs lignes, période en clair */
 .tb-filtre--liste { position: relative; }
 .tb-multi { position: relative; }
-.tb-multi__resume { height: auto; min-height: 2.5rem; white-space: normal; overflow-wrap: anywhere; cursor: pointer; list-style: none; }
+.tb-multi__resume { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 2.5rem; white-space: normal; overflow-wrap: anywhere; cursor: pointer; list-style: none; }
 .tb-multi__resume::-webkit-details-marker { display: none; }
 .tb-multi__liste { position: absolute; z-index: 20; left: 0; right: 0; max-height: 16rem; overflow: auto; background: var(--background-default-grey, #fff); box-shadow: 0 6px 18px rgba(0,0,18,.16); padding: .5rem .75rem; }
 .tb-multi__option { margin-bottom: .25rem; }
 .tb-multi__option .fr-label { white-space: normal; }
 .tb-filtre__bornes { margin-top: .25rem; white-space: normal; }
 @media print { .tb-multi__liste { display: none; } }
+
+.tb-filtre--liste { max-width: 20rem; }
