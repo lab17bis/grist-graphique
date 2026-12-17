@@ -82,7 +82,7 @@
 
   function telecharger(nom, contenu, type) {
     var a = document.createElement("a");
-    a.href = typeof contenu === "string" && contenu.indexOf("data:") === 0 ? contenu : URL.createObjectURL(new Blob([contenu], { type: type || "text/plain" }));
+    a.href = typeof contenu === "string" && (contenu.indexOf("data:") === 0 || contenu.indexOf("blob:") === 0) ? contenu : URL.createObjectURL(new Blob([contenu], { type: type || "text/plain" }));
     a.download = nom;
     document.body.appendChild(a); a.click(); a.remove();
   }
@@ -800,6 +800,111 @@
     return res;
   }
 
+  /* ---------- Menu « Exporter » (le même sur tous les blocs) ---------- */
+
+  function tsv(lignes) {
+    return lignes.map(function (l) { return l.map(function (v) { return v === null || v === undefined ? "" : String(v).replace(/[\t\r\n]+/g, " "); }).join("\t"); }).join("\r\n");
+  }
+  // Données d'un indicateur ou d'une valeur unique, lues dans ce qui est affiché (une seule ligne).
+  function donneesCarte(carte, b) {
+    function txt(sel) { return Array.prototype.map.call(carte.querySelectorAll(sel), function (n) { return n.textContent.replace(/\s+/g, " ").trim(); }).filter(Boolean).join(" ; "); }
+    var v = txt(".tb-kpi__valeur");
+    var detail = [txt(".tb-kpi__libelle"), txt(".tb-kpi__statut"), txt(".fr-badge:not(.tb-kpi__statut)"), txt(".tb-kpi__comparaison")].filter(Boolean).join(" ; ");
+    return { entetes: ["Bloc", "Valeur", "Détail"], lignes: [[b.titre || "", v, detail]] };
+  }
+  // Polices Marianne du DSFR, lues dans le dossier du widget et intégrées à l'image (sinon le texte change de police et de largeur).
+  var promesseFontes = null;
+  function fontesEmbarquees() {
+    if (promesseFontes) { return promesseFontes; }
+    var liste = [["Marianne-Regular", 400], ["Marianne-Medium", 500], ["Marianne-Bold", 700]];
+    promesseFontes = Promise.all(liste.map(function (f) {
+      return fetch(new URL("vendor/dsfr/fonts/" + f[0] + ".woff2", document.baseURI).href).then(function (r) { return r.blob(); }).then(function (bl) {
+        return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok("@font-face{font-family:Marianne;font-weight:" + f[1] + ";src:url(" + fr.result + ") format(\"woff2\")}"); }; fr.readAsDataURL(bl); });
+      });
+    })).then(function (l) { return l.join(""); }, function () { return undefined; });
+    return promesseFontes;
+  }
+  // Le rendu SVG d'ECharts donne une image SVG, pas un PNG : on la dessine sur un canvas pour obtenir un vrai PNG.
+  function svgEnPng(url) {
+    return new Promise(function (ok, ko) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement("canvas"), k = 2;
+        c.width = (img.naturalWidth || 800) * k; c.height = (img.naturalHeight || 400) * k;
+        var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (bl) { bl ? ok(bl) : ko(new Error("png")); }, "image/png");
+      };
+      img.onerror = function () { ko(new Error("svg")); };
+      img.src = url;
+    });
+  }
+  // Image d'un bloc : capture de la carte (titre compris, boutons exclus) ; à défaut, le graphique seul.
+  function imageBloc(carte, res) {
+    function repli() {
+      if (res && res.graphique && res.graphique.getDataURL) { return svgEnPng(res.graphique.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" })); }
+      return Promise.reject(new Error("capture indisponible"));
+    }
+    if (!global.htmlToImage) { return repli(); }
+    carte.classList.add("tb-capture");
+    return fontesEmbarquees().then(function (css) {
+      return global.htmlToImage.toBlob(carte, {
+        pixelRatio: 2, backgroundColor: "#fff", cacheBust: false, fontEmbedCSS: css,
+        filter: function (n) { return !(n.classList && (n.classList.contains("tb-outils") || n.classList.contains("tb-donnees") || n.classList.contains("tb-explo"))); }
+      });
+    }).then(function (bl) { carte.classList.remove("tb-capture"); return bl || repli(); }, function () { carte.classList.remove("tb-capture"); return repli(); });
+  }
+  function menuExport(tete, carte, b, res, opts) {
+    if (opts.exports === false) { return; }
+    var ex = { image: !(opts.exports && opts.exports.image === false), donnees: !(opts.exports && opts.exports.donnees === false) };
+    // Lues au moment du clic : un tableau explorable change de contenu après son premier affichage.
+    function lireDonnees() {
+      if (b.type === "indicateur" || b.type === "valeur") { return donneesCarte(carte, b); }
+      return res && res.entetes ? { entetes: res.entetes, lignes: res.brutes || res.lignes } : null;
+    }
+    if (b.type === "texte" || !lireDonnees()) { ex.donnees = false; }
+    if (!ex.image && !ex.donnees) { return; }
+    var nom = nomFichier(b.titre);
+    var zone = el("div", "tb-outils");
+    var ouvrir = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line tb-export__bouton", "Exporter ce bloc");
+    ouvrir.type = "button"; ouvrir.title = "Exporter ce bloc"; ouvrir.setAttribute("aria-haspopup", "true"); ouvrir.setAttribute("aria-expanded", "false");
+    var liste = el("ul", "tb-export__liste"); liste.hidden = true;
+    var etat = el("p", "fr-sr-only"); etat.setAttribute("role", "status");
+    function fermer() { liste.hidden = true; ouvrir.setAttribute("aria-expanded", "false"); document.removeEventListener("click", dehors, true); }
+    function dehors(e) { if (!zone.contains(e.target)) { fermer(); } }
+    function ajouter(libelle, action) {
+      var li = el("li"), bt = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm", libelle);
+      bt.type = "button";
+      bt.addEventListener("click", function () {
+        fermer();
+        Promise.resolve().then(action).then(function (m) { etat.textContent = m || ""; }, function (e) { if (global.console) { console.error("export", e); } etat.textContent = "Action impossible ici."; });
+      });
+      li.appendChild(bt); liste.appendChild(li);
+    }
+    function copierBlob(blob) {
+      if (!(navigator.clipboard && global.ClipboardItem)) { telecharger(nom + ".png", URL.createObjectURL(blob)); return "Copie impossible ici : image téléchargée."; }
+      return navigator.clipboard.write([new global.ClipboardItem({ "image/png": blob })]).then(function () { return "Image copiée."; }, function () { telecharger(nom + ".png", URL.createObjectURL(blob)); return "Copie refusée : image téléchargée."; });
+    }
+    if (ex.image) {
+      ajouter("Télécharger l'image (PNG)", function () { return imageBloc(carte, res).then(function (blob) { telecharger(nom + ".png", URL.createObjectURL(blob)); return "Image téléchargée."; }); });
+      ajouter("Copier l'image", function () { return imageBloc(carte, res).then(copierBlob); });
+    }
+    if (ex.donnees) {
+      ajouter("Télécharger les données (CSV)", function () { var donnees = lireDonnees(); telecharger(nom + ".csv", csv([donnees.entetes].concat(donnees.lignes)), "text/csv;charset=utf-8"); return "Données téléchargées."; });
+      ajouter("Copier les données", function () {
+        var donnees = lireDonnees(), t = tsv([donnees.entetes].concat(donnees.lignes));
+        if (!(navigator.clipboard && navigator.clipboard.writeText)) { return Promise.reject(new Error("copie")); }
+        return navigator.clipboard.writeText(t).then(function () { return "Données copiées."; });
+      });
+    }
+    ouvrir.addEventListener("click", function () {
+      if (liste.hidden) { liste.hidden = false; ouvrir.setAttribute("aria-expanded", "true"); document.addEventListener("click", dehors, true); }
+      else { fermer(); }
+    });
+    zone.addEventListener("keydown", function (e) { if (e.key === "Escape" && !liste.hidden) { fermer(); ouvrir.focus(); } });
+    zone.appendChild(ouvrir); zone.appendChild(liste); zone.appendChild(etat);
+    tete.appendChild(zone);
+  }
+
   // Rend un bloc dans « carte » (élément vide). Renvoie { graphique, entetes, lignes, brutes }.
   function rendreBloc(carte, b, donnees, opts) {
     opts = opts || {};
@@ -816,7 +921,7 @@
     var corps = el("div", "tb-bloc__corps");
     carte.appendChild(corps);
 
-    if (b.type === "texte") { corps.innerHTML = "<div class=\"tb-texte\">" + texteRiche(b.contenu) + "</div>"; return {}; }
+    if (b.type === "texte") { corps.innerHTML = "<div class=\"tb-texte\">" + texteRiche(b.contenu) + "</div>"; menuExport(tete, carte, b, null, opts); return {}; }
 
     var t = donnees[b.table];
     if (!t) {
@@ -826,7 +931,7 @@
     var toutes = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
     var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx, null, b.table) : toutes;
     var res;
-    if (b.type === "valeur") { return valeurUnique(corps, b, lignes, t); }
+    if (b.type === "valeur") { var rv = valeurUnique(corps, b, lignes, t); menuExport(tete, carte, b, rv, opts); return rv; }
     if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes, opts.etat); }
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
     else {
@@ -861,24 +966,7 @@
       det.innerHTML = "<summary class=\"fr-text--sm\">Voir les données</summary>" + tableHtml(res.entetes, res.lignes, b.titre);
       carte.appendChild(det);
     }
-    // Téléchargements proposés : `opts.exports` vaut false (aucun), ou { image, donnees } où false retire un bouton ; absent = tous.
-    var ex = opts.exports === false ? { image: false, donnees: false } : { image: !(opts.exports && opts.exports.image === false), donnees: !(opts.exports && opts.exports.donnees === false) };
-    if (res && (ex.image || ex.donnees) && b.type !== "texte" && b.type !== "indicateur") {
-      var outils = el("div", "tb-outils");
-      if (ex.image && res.graphique && b.type === "graphique") {
-        var bi = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-image-line fr-btn--icon-left", "Image");
-        bi.type = "button"; bi.title = "Télécharger le graphique en image (PNG)";
-        bi.addEventListener("click", function () { telecharger(nomFichier(b.titre) + ".png", res.graphique.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" })); });
-        outils.appendChild(bi);
-      }
-      if (ex.donnees) {
-        var bc = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line fr-btn--icon-left", "Données");
-        bc.type = "button"; bc.title = "Télécharger les données (CSV)";
-        bc.addEventListener("click", function () { telecharger(nomFichier(b.titre) + ".csv", csv([res.entetes].concat(res.brutes || res.lignes)), "text/csv;charset=utf-8"); });
-        outils.appendChild(bc);
-      }
-      if (outils.childNodes.length) { tete.appendChild(outils); }
-    }
+    menuExport(tete, carte, b, res, opts);
     return res || {};
   }
 

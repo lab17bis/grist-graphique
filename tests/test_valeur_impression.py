@@ -36,7 +36,7 @@ with sync_playwright() as p:
     verifier('nombre : budget maximal formaté', v[2].replace(' ', '').startswith(str(int(mb))), v[2])
     verifier('aucune ligne : tiret', v[3] == '—', v[3])
     verifier('texte sous la valeur', 'mise à jour' in pg.inner_text('.tb'))
-    verifier('pas de bouton de téléchargement sur une valeur', pg.locator('.tb-bloc--valeur .tb-outils').count() == 0)
+    verifier('menu Exporter sur une valeur', pg.locator('.tb-bloc--valeur .tb-export__bouton').count() == pg.locator('.tb-bloc--valeur').count() > 0)
     # les filtres globaux s'appliquent aussi à la valeur unique
     pg.evaluate("() => document.querySelectorAll('.tb-filtres details').forEach(d => d.open = true)")
     pg.evaluate("() => Array.from(document.querySelectorAll('.tb-filtres input')).find(x => x.value === 'Nord').click()"); pg.wait_for_timeout(400)

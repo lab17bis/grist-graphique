@@ -130,3 +130,13 @@ body.tb-impression .tb-grille > .fr-col-md-10 { width: 83.3333%; max-width: 83.3
 body.tb-impression .tb-grille > .fr-col-md-11 { width: 91.6667%; max-width: 91.6667%; }
 body.tb-impression .tb-grille > .fr-col-md-12 { width: 100.0%; max-width: 100.0%; }
 body.tb-impression .tb-graphique svg { max-width: 100%; }
+
+/* Menu « Exporter » : même icône, même place, sur tous les blocs */
+.tb-outils { position: relative; }
+.tb-export__liste { position: absolute; right: 0; top: 100%; z-index: 30; margin: 0; padding: .25rem; list-style: none; min-width: 15rem; background: var(--background-default-grey, #fff); box-shadow: 0 6px 18px rgba(0,0,18,.16); }
+.tb-export__liste[hidden] { display: none; }
+.tb-export__liste li { padding: 0; }
+.tb-export__liste .fr-btn { width: 100%; justify-content: flex-start; }
+
+/* Pendant la capture d'image : les icônes DSFR (masques CSS) ne passent pas dans l'image, on les retire */
+.tb-capture .fr-badge::before, .tb-capture [class*="fr-icon-"]::before, .tb-capture [class*="fr-icon-"]::after { display: none !important; }

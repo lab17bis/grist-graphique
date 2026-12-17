@@ -32,12 +32,16 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--no-sandbox']); err = []
     # --- Exports : par défaut, tout est proposé
     pg = ouvrir(b, config(exploration=False), err)
-    verifier('par défaut : boutons Image et Données', pg.locator('.tb-outils button').count() == 3)  # croisé (Données) + graphique (Image, Données)
+    nb = pg.locator('.tb-bloc').count()
+    verifier('par défaut : un menu Exporter par bloc', pg.locator('.tb-export__bouton').count() == nb and nb >= 2)
+    pg.locator('section', has_text='Demandes par type').locator('.tb-export__bouton').first.click()
+    verifier('menu complet : image, copier image, CSV, copier données', len(pg.locator('.tb-export__liste:visible button').all_inner_texts()) == 4)
     pg.close()
     # --- Exports : image seule
     pg = ouvrir(b, config(exports={'donnees': False}, exploration=False), err)
-    txt = pg.locator('.tb-outils button').all_inner_texts()
-    verifier('données retirées : seule l\'image reste', [x.strip() for x in txt] == ['Image'])
+    pg.locator('.tb-export__bouton').first.click()
+    txt = pg.locator('.tb-export__liste:visible button').all_inner_texts()
+    verifier('données retirées : seule l\'image reste', len(txt) == 2 and all('image' in x.lower() for x in txt))
     pg.close()
     pg = ouvrir(b, config(exports={'image': False, 'donnees': False}, exploration=False), err)
     verifier('tout retiré : aucun bouton, pas de barre vide', pg.locator('.tb-outils').count() == 0)
@@ -72,7 +76,8 @@ with sync_playwright() as p:
     verifier('moyenne exacte pour ' + t0, abs(float(ligne[1].replace(',', '.').split()[0]) - sum(sel)/len(sel)) < 0.06)
     # export CSV : suit l'affichage courant
     with pg.expect_download() as dl:
-        pg.locator('section', has_text='Demandes par type').locator('.tb-outils button').first.click()
+        pg.locator('section', has_text='Demandes par type').locator('.tb-export__bouton').first.click()
+        pg.get_by_role('button', name='Télécharger les données (CSV)').first.click()
     contenu = open(dl.value.path(), encoding='utf-8').read()
     verifier('CSV exporté = affichage courant', contenu.splitlines()[0].replace('﻿', '').startswith('Territoire') and 'Délai moyen' in contenu.splitlines()[0])
     # retour au départ
