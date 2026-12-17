@@ -112,3 +112,21 @@
 .tb-derive__liste li { margin-bottom: .25rem; }
 @media print { .tb-derive__alerte { break-inside: avoid; } }
 .tb-derive .fr-alert__title { font-size: 1rem; line-height: 1.5rem; margin-bottom: 0; }
+
+/* Page d'impression : bouton propre à la page, outils copiés masqués, répartition des blocs conservée */
+body.tb-impression .tb-impression-outils { display: none !important; }
+@media print { .tb-barre-impression { display: none !important; } }
+body.tb-impression .tb-grille > [class*="fr-col-md-"] { flex: 0 0 auto; }
+body.tb-impression .tb-grille > .fr-col-md-1 { width: 8.3333%; max-width: 8.3333%; }
+body.tb-impression .tb-grille > .fr-col-md-2 { width: 16.6667%; max-width: 16.6667%; }
+body.tb-impression .tb-grille > .fr-col-md-3 { width: 25.0%; max-width: 25.0%; }
+body.tb-impression .tb-grille > .fr-col-md-4 { width: 33.3333%; max-width: 33.3333%; }
+body.tb-impression .tb-grille > .fr-col-md-5 { width: 41.6667%; max-width: 41.6667%; }
+body.tb-impression .tb-grille > .fr-col-md-6 { width: 50.0%; max-width: 50.0%; }
+body.tb-impression .tb-grille > .fr-col-md-7 { width: 58.3333%; max-width: 58.3333%; }
+body.tb-impression .tb-grille > .fr-col-md-8 { width: 66.6667%; max-width: 66.6667%; }
+body.tb-impression .tb-grille > .fr-col-md-9 { width: 75.0%; max-width: 75.0%; }
+body.tb-impression .tb-grille > .fr-col-md-10 { width: 83.3333%; max-width: 83.3333%; }
+body.tb-impression .tb-grille > .fr-col-md-11 { width: 91.6667%; max-width: 91.6667%; }
+body.tb-impression .tb-grille > .fr-col-md-12 { width: 100.0%; max-width: 100.0%; }
+body.tb-impression .tb-graphique svg { max-width: 100%; }

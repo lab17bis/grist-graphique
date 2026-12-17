@@ -826,7 +826,7 @@
     var toutes = C.filtrer(t.lignes, b.filtres, t.colonnes, ctx);
     var lignes = opts.etat ? filtresGlobaux(toutes, t.colonnes, opts.etat, ctx, null, b.table) : toutes;
     var res;
-    if (b.type === "valeur") { return valeurUnique(corps, b, toutes, t); }
+    if (b.type === "valeur") { return valeurUnique(corps, b, lignes, t); }
     if (b.type === "indicateur") { res = indicateur(corps, b, lignes, t, ctx, toutes, opts.etat); }
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
     else {
@@ -1049,9 +1049,18 @@
       if (!w) { window.print(); return; }
       var tete = "<meta charset=\"utf-8\"><title>" + esc(tb.titre || "Tableau de bord") + "</title><base href=\"" + esc(document.baseURI) + "\">";
       Array.prototype.forEach.call(document.querySelectorAll("link[rel=stylesheet], style"), function (n) { tete += n.outerHTML; });
+      // La copie garde la largeur de l'écran (répartition des blocs conservée) ; à l'impression elle est réduite pour tenir sur la page.
+      var largeur = Math.max(320, Math.round(racine.getBoundingClientRect().width));
+      var echelle = Math.min(1, 680 / largeur);
+      var style = "<style>body.tb-impression .tb-contenu-impression{width:" + largeur + "px;max-width:none;margin:0 auto}" +
+        "@media print{body.tb-impression .tb-contenu-impression{zoom:" + echelle.toFixed(3) + ";margin:0}}</style>";
+      var barre = "<div class=\"tb-barre-impression fr-container fr-py-2w\"><button type=\"button\" class=\"fr-btn fr-icon-printer-line fr-btn--icon-left\">Imprimer</button></div>";
       w.document.open();
-      w.document.write("<!DOCTYPE html><html lang=\"fr\"><head>" + tete + "</head><body class=\"tb-impression\"><div class=\"fr-container fr-py-2w\">" + racine.outerHTML + "</div></body></html>");
+      w.document.write("<!DOCTYPE html><html lang=\"fr\"><head>" + tete + style + "</head><body class=\"tb-impression\">" + barre + "<div class=\"tb-contenu-impression\">" + racine.outerHTML + "</div></body></html>");
       w.document.close();
+      // Écouteur posé depuis cette page : un gestionnaire en ligne serait bloqué par la politique de sécurité héritée.
+      var bp = w.document.querySelector(".tb-barre-impression button");
+      if (bp) { bp.addEventListener("click", function () { try { w.print(); } catch (e) { /* rien */ } }); }
       setTimeout(function () { try { w.focus(); w.print(); } catch (e) { /* l'utilisateur imprime depuis l'onglet */ } }, 800);
     }
 

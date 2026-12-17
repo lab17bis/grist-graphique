@@ -37,11 +37,11 @@ with sync_playwright() as p:
     verifier('aucune ligne : tiret', v[3] == '—', v[3])
     verifier('texte sous la valeur', 'mise à jour' in pg.inner_text('.tb'))
     verifier('pas de bouton de téléchargement sur une valeur', pg.locator('.tb-bloc--valeur .tb-outils').count() == 0)
-    # filtre global sans effet sur la valeur unique
+    # les filtres globaux s'appliquent aussi à la valeur unique
     pg.evaluate("() => document.querySelectorAll('.tb-filtres details').forEach(d => d.open = true)")
     pg.evaluate("() => Array.from(document.querySelectorAll('.tb-filtres input')).find(x => x.value === 'Nord').click()"); pg.wait_for_timeout(400)
     v2 = pg.evaluate("() => Array.from(document.querySelectorAll('.tb-kpi__valeur')).map(e => e.textContent.replace(/[\\u00a0\\u202f]/g, ' ').trim())")
-    verifier('filtres globaux sans effet sur la valeur unique', v2 == v)
+    verifier('filtres globaux appliqués à la valeur unique', v2 != v)
     # impression : résumé des filtres, bouton
     verifier('bouton Imprimer présent', pg.locator('.tb-impression-outils button').count() == 1)
     verifier('résumé des filtres écrit (masqué à l\'écran)', 'Territoire : Nord' in pg.inner_text('.tb-impression-filtres') or 'Territoire : Nord' in pg.evaluate("() => document.querySelector('.tb-impression-filtres').textContent") and not pg.locator('.tb-impression-filtres').is_visible())

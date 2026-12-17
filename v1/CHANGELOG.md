@@ -2,6 +2,10 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-17 (impression et valeur unique)
+- Impression : le bouton de la page ouverte fonctionne (une fois la fenêtre d'impression fermée, un bouton *Imprimer* permet de relancer). La répartition choisie à l'écran est respectée : un bloc d'un quart de largeur reste un quart de la page.
+- Valeur unique : suit désormais les filtres du tableau de bord (période, listes, clics sur les graphiques), comme les autres blocs.
+
 ## 2026-12-16 (retrait du partage de filtres)
 - Le bouton *Partager les filtres*, publié plus tôt le même jour, est retiré : usage trop limité dans Grist. Rien d'autre ne change.
 
