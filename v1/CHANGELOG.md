@@ -5,6 +5,7 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 ## 2026-12-17 (menu Exporter)
 - Un menu *Exporter ce bloc* (icône en haut à droite), le même sur tous les blocs : télécharger l'image (PNG), copier l'image, télécharger les données (CSV), copier les données (collage direct dans un tableur). Les tableaux, indicateurs et valeurs uniques ont désormais leur image ; l'image reprend la police Marianne.
 - Correction : l'ancien bouton *Image* d'un graphique téléchargeait un fichier SVG nommé « .png ». C'est maintenant un vrai PNG.
+- Le titre d'un bloc étroit laisse la place à l'icône d'export, sur la même ligne.
 - Les réglages « Téléchargements proposés » restent valables (retirer l'image ou les données retire les deux entrées correspondantes).
 
 ## 2026-12-17 (impression et valeur unique)
