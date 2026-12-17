@@ -865,10 +865,18 @@
     if (!ex.image && !ex.donnees) { return; }
     var nom = nomFichier(b.titre);
     var zone = el("div", "tb-outils");
-    var ouvrir = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line tb-export__bouton", "Exporter ce bloc");
+    var ouvrir = el("button", "fr-btn fr-btn--tertiary-no-outline fr-btn--sm fr-icon-download-line tb-export__bouton", "<span class=\"fr-sr-only\">Exporter ce bloc</span>");
     ouvrir.type = "button"; ouvrir.title = "Exporter ce bloc"; ouvrir.setAttribute("aria-haspopup", "true"); ouvrir.setAttribute("aria-expanded", "false");
     var liste = el("ul", "tb-export__liste"); liste.hidden = true;
     var etat = el("p", "fr-sr-only"); etat.setAttribute("role", "status");
+    // Retour visuel dans le bouton lui-même (même taille que l'icône) : sablier tournant, puis coche ou signal d'erreur.
+    var ICONES = { repos: "fr-icon-download-line", attente: "fr-icon-refresh-line", ok: "fr-icon-check-line", erreur: "fr-icon-close-line" }, minuteur = null;
+    function etatBouton(e) {
+      Object.keys(ICONES).forEach(function (k) { ouvrir.classList.remove(ICONES[k]); });
+      ouvrir.classList.add(ICONES[e]); ouvrir.setAttribute("data-etat", e); ouvrir.setAttribute("aria-busy", e === "attente" ? "true" : "false");
+      clearTimeout(minuteur);
+      if (e === "ok" || e === "erreur") { minuteur = setTimeout(function () { etatBouton("repos"); }, 1800); }
+    }
     function fermer() { liste.hidden = true; ouvrir.setAttribute("aria-expanded", "false"); document.removeEventListener("click", dehors, true); }
     function dehors(e) { if (!zone.contains(e.target)) { fermer(); } }
     function ajouter(libelle, action) {
@@ -876,7 +884,8 @@
       bt.type = "button";
       bt.addEventListener("click", function () {
         fermer();
-        Promise.resolve().then(action).then(function (m) { etat.textContent = m || ""; }, function (e) { if (global.console) { console.error("export", e); } etat.textContent = "Action impossible ici."; });
+        etatBouton("attente");
+        Promise.resolve().then(action).then(function (m) { etat.textContent = m || ""; ouvrir.title = m || "Exporter ce bloc"; etatBouton("ok"); }, function (e) { if (global.console) { console.error("export", e); } etat.textContent = "Action impossible ici."; ouvrir.title = "Action impossible ici."; etatBouton("erreur"); });
       });
       li.appendChild(bt); liste.appendChild(li);
     }

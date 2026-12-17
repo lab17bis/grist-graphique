@@ -140,3 +140,11 @@ body.tb-impression .tb-graphique svg { max-width: 100%; }
 
 /* Pendant la capture d'image : les icônes DSFR (masques CSS) ne passent pas dans l'image, on les retire */
 .tb-capture .fr-badge::before, .tb-capture [class*="fr-icon-"]::before, .tb-capture [class*="fr-icon-"]::after { display: none !important; }
+
+/* Bouton Exporter : états en place (même largeur que l'icône), sans texte visible */
+.tb-export__bouton { overflow: hidden; }
+.tb-export__bouton[data-etat="attente"]::before { animation: tb-tourne 1s linear infinite; }
+.tb-export__bouton[data-etat="ok"] { color: var(--text-default-success, #18753c); }
+.tb-export__bouton[data-etat="erreur"] { color: var(--text-default-error, #ce0500); }
+@keyframes tb-tourne { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tb-export__bouton[data-etat="attente"]::before { animation: none; } }
