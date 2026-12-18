@@ -476,9 +476,14 @@
     return { html: vals.map(function (x) { return pastille(x, coul[x]); }).join(" ") };
   }
 
-  function tableHtml(entetes, lignes, legende, totaux, texte) {
+  // Alignement des nombres (réglage « alignement » du bloc : gauche par défaut, centre, droite).
+  function classeAlignement(b) {
+    var a = b && b.alignement;
+    return a === "droite" ? " tb-al--droite" : a === "centre" ? " tb-al--centre" : "";
+  }
+  function tableHtml(entetes, lignes, legende, totaux, texte, b) {
     var num = texte ? "" : " class=\"tb-num\"";
-    return "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
+    return "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table" + classeAlignement(b) + "\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
       "<caption>" + esc(legende || "Données") + "</caption><thead><tr>" + entetes.map(function (h, i) { return "<th scope=\"col\"" + (i ? num : "") + ">" + esc(h) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       lignes.map(function (l) { return "<tr>" + l.map(function (v, i) { var h = v && v.html !== undefined ? v.html : esc(v); return i === 0 ? "<th scope=\"row\">" + h + "</th>" : "<td" + num + ">" + h + "</td>"; }).join("") + "</tr>"; }).join("") +
       "</tbody>" + (totaux ? "<tfoot><tr>" + totaux.map(function (v, i) { return i === 0 ? "<th scope=\"row\">" + esc(v) + "</th>" : "<td class=\"tb-num\"><strong>" + esc(v) + "</strong></td>"; }).join("") + "</tr></tfoot>" : "") +
@@ -641,7 +646,7 @@
     }
     function dessiner() {
       var o = ordre();
-      var h = "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
+      var h = "<div class=\"fr-table fr-table--sm fr-table--no-caption tb-table tb-table--mesures" + classeAlignement(b) + "\"><div class=\"fr-table__wrapper\"><div class=\"fr-table__container\"><div class=\"fr-table__content\"><table>" +
         "<caption>" + esc(b.titre || "Données") + "</caption><thead><tr>" + entete("lib", etiquette || "Ligne", false) + cols.map(function (c) { return entete(c.cle, c.libelle, true); }).join("") + "</tr></thead><tbody>" +
         o.map(function (i) {
           return "<tr><th scope=\"row\">" + esc(x.lignes[i].libelle) + "</th>" + cols.map(function (c) { return "<td class=\"tb-num" + classeEcart(i, c) + "\">" + esc(texte(i, c)) + "</td>"; }).join("") + "</tr>";
@@ -745,7 +750,7 @@
         return r;
       });
       var tot = b.totaux !== false ? ["Total"].concat(x.totalColonnes.map(function (v) { return C.format(v, f); })).concat(avecTotal ? [C.format(x.total, f)] : []) : null;
-      zoneTable.innerHTML = tableHtml(entetes, rows2, b.titre, tot);
+      zoneTable.innerHTML = tableHtml(entetes, rows2, b.titre, tot, false, b);
       // L'objet rendu est modifié sur place : les exports lisent toujours l'affichage courant.
       res.entetes = entetes; res.lignes = rows2.concat(tot ? [tot] : []);
       return { axe: axe, series: series, mesure: mesure, nb: rows2.length };
@@ -1147,10 +1152,15 @@
       var tete = "<meta charset=\"utf-8\"><title>" + esc(tb.titre || "Tableau de bord") + "</title><base href=\"" + esc(document.baseURI) + "\">";
       Array.prototype.forEach.call(document.querySelectorAll("link[rel=stylesheet], style"), function (n) { tete += n.outerHTML; });
       // La copie garde la largeur de l'écran (répartition des blocs conservée) ; à l'impression elle est réduite pour tenir sur la page.
+      // Format : A4 portrait par défaut, « paysage » ou « navigateur » (aucune consigne, la fenêtre d'impression décide) au choix de l'auteur.
+      var fmt = tb.formatImpression === "a4-paysage" || tb.formatImpression === "navigateur" ? tb.formatImpression : "a4";
       var largeur = Math.max(320, Math.round(racine.getBoundingClientRect().width));
-      var echelle = Math.min(1, 680 / largeur);
+      var echelle = Math.min(1, (fmt === "a4-paysage" ? 1000 : 680) / largeur);
+      var page = fmt === "navigateur" ? "" : "@page{size:A4 " + (fmt === "a4-paysage" ? "landscape" : "portrait") + ";margin:12mm}";
+      // Les filtres écrits gardent une taille lisible sur le papier malgré la réduction.
       var style = "<style>body.tb-impression .tb-contenu-impression{width:" + largeur + "px;max-width:none;margin:0 auto}" +
-        "@media print{body.tb-impression .tb-contenu-impression{zoom:" + echelle.toFixed(3) + ";margin:0}}</style>";
+        "@media print{" + page + "body.tb-impression .tb-contenu-impression{zoom:" + echelle.toFixed(3) + ";margin:0}" +
+        "body.tb-impression .tb-impression-filtres{font-size:" + (1 / echelle).toFixed(2) + "rem;line-height:1.5}}</style>";
       var barre = "<div class=\"tb-barre-impression fr-container fr-py-2w\"><button type=\"button\" class=\"fr-btn fr-icon-printer-line fr-btn--icon-left\">Imprimer</button></div>";
       w.document.open();
       w.document.write("<!DOCTYPE html><html lang=\"fr\"><head>" + tete + style + "</head><body class=\"tb-impression\">" + barre + "<div class=\"tb-contenu-impression\">" + racine.outerHTML + "</div></body></html>");

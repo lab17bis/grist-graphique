@@ -2,6 +2,15 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-18 (impression A4 et tableaux)
+- Impression : la copie imprimable demande le format **A4 portrait** (marges 12 mm) au lieu de laisser le navigateur choisir, souvent Letter US. Réglage *Format de la page imprimée* (*Réglages › Tableau de bord*) : A4 portrait (par défaut), A4 paysage ou « celui du navigateur » pour retrouver l'ancien comportement. La personne qui imprime peut toujours changer le format dans la fenêtre d'impression.
+- Impression : un bloc qui ne tient pas en fin de page passe en entier sur la page suivante, tableaux compris ; un tableau plus long qu'une page se poursuit sur la suivante, en-tête répété. Le titre ne reste plus seul en bas de page.
+- Impression : le texte des filtres appliqués garde une taille lisible (12 pt) malgré la réduction de la page.
+- Tableaux : réglage *Alignement des nombres* (à gauche, au centre, à droite), pour le tableau à plusieurs mesures et le tableau croisé. Sans réglage, rien ne change (à gauche).
+- Tableau à plusieurs mesures : les titres de colonnes passent à la ligne, ce qui réduit la largeur et évite souvent le défilement horizontal.
+- Tableaux : la barre de défilement horizontale est plus épaisse, de couleur et toujours visible.
+- Nouveau test : `tests/test_impression_a4.py`.
+
 ## 2026-12-18 (détail du compteur de visites)
 - Compteur de visites : `commun/visites.js` recopié (nouvel appel facultatif `VisitesLab.evenement()` pour compter une action sur un élément ; colonnes `Action` et `Element` de la table `Visites`, ajoutées par le bouton *Activer le suivi détaillé* de l'onglet Statistiques ; un document sans ces colonnes continue de fonctionner tel quel). Cet outil ne compte aucun élément : rien ne change pour lui ; la case du détail se règle dans l'onglet Statistiques quand il en a un.
 

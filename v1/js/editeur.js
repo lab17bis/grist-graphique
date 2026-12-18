@@ -376,6 +376,7 @@
       h += "<h4 class=\"fr-h6 ed-titre\">Mesures (une colonne chacune)</h4>" +
         liste(ch.concat(["mesures"]), "", function (c2) { return mesure(c2, b.table, { complet: true, tableau: true }); }, { fonction: "nombre" }, "Ajouter une mesure");
       h += formatChamps(ch);
+      h += choix(ch.concat(["alignement"]), "Alignement des nombres", [["", "À gauche"], ["centre", "Au centre"], ["droite", "À droite"]], { aide: "À droite, les chiffres se comparent mieux d'une ligne à l'autre." });
       h += caseInverse(ch.concat(["totaux"]), "Afficher la ligne de total");
       return h;
     }
@@ -384,6 +385,7 @@
     if (b.series && b.series.colonne && familleCol(b.table, b.series.colonne) === "date") { h += choix(ch.concat(["series", "pas"]), "Regrouper les dates par", C.PAS_DATE, { defaut: "annee" }); }
     h += "<h4 class=\"fr-h6 ed-titre\">Valeur des cases</h4>" + mesure(ch.concat(["mesures", 0]), b.table);
     h += formatChamps(ch);
+    h += choix(ch.concat(["alignement"]), "Alignement des nombres", [["", "À gauche"], ["centre", "Au centre"], ["droite", "À droite"]], { aide: "À droite, les chiffres se comparent mieux d'une ligne à l'autre." });
     h += caseInverse(ch.concat(["totaux"]), "Afficher les totaux");
     h += "<h4 class=\"fr-h6 ed-titre\">Exploration par le lecteur</h4>" +
       caseC(ch.concat(["exploration", "actif"]), "Laisser le lecteur choisir les lignes, les colonnes et la valeur des cases", "Le réglage ci-dessus est l'affichage de départ, toujours proposé. Les choix du lecteur ne sont pas enregistrés : il retrouve l'affichage de départ en rechargeant la page, ou avec le bouton « Affichage de départ ». Les dates choisies par le lecteur sont regroupées par année.", true);
@@ -434,6 +436,7 @@
       caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
       caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +
       caseInverse(chTb().concat(["impression"]), "Bouton « Imprimer le tableau de bord »") +
+      choix(chTb().concat(["formatImpression"]), "Format de la page imprimée", [["a4", "A4 portrait"], ["a4-paysage", "A4 paysage"], ["navigateur", "Celui du navigateur (souvent Letter aux États-Unis)"]], { defaut: "a4", aide: "Évite que les blocs soient coupés quand la page de réglage de l'imprimante est en US Letter. La personne qui imprime peut toujours le changer dans la fenêtre d'impression." }) +
       "<p class=\"fr-hint-text fr-mb-2w\">Masquer un bouton ne protège pas les données : la page publique lit le document comme un visiteur anonyme (voir l'onglet Publication). Le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.</p></div>";
     h += "</div>";
 

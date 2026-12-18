@@ -34,7 +34,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
   - des conditions par bloc ;
   - des filtres communs au tableau de bord (période, valeurs à choix multiples), avec les bornes de la période écrites en clair ;
   - un **clic sur une barre ou une part filtre tout le tableau de bord**.
-  - un bloc **valeur unique** (état d'une démarche, date de dernière mise à jour) et un bouton **Imprimer** qui ouvre une version complète, filtres écrits.
+  - un bloc **valeur unique** (état d'une démarche, date de dernière mise à jour) et un bouton **Imprimer** qui ouvre une version complète, filtres écrits, en A4 (portrait, paysage ou format du navigateur au choix), sans bloc coupé en bas de page.
 - **Plusieurs tables** dans un même tableau de bord. Les filtres s'appliquent à toutes les tables qui ont la colonne, ou à la colonne correspondante choisie pour une table où elle porte un autre nom (une référence, par exemple). Les références sont affichées par leur libellé, et une liste de choix compte pour chacune de ses valeurs.
 - **Proposition automatique** : à partir d'une table, l'éditeur propose des indicateurs, une évolution dans le temps et des répartitions, à ajuster ensuite.
 - **Plusieurs tableaux de bord** par document, avec une navigation entre eux.
@@ -61,7 +61,7 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 
 | Onglet de l'éditeur | Ce qu'on y règle |
 | --- | --- |
-| Réglages › Blocs | Tableaux de bord (titre, introduction, début de l'année, téléchargements proposés aux lecteurs), ajout, ordre, largeur et réglages de chaque bloc (dont, pour un tableau croisé, l'exploration par le lecteur), avec aperçu immédiat |
+| Réglages › Blocs | Tableaux de bord (titre, introduction, début de l'année, téléchargements proposés aux lecteurs, format de la page imprimée), ajout, ordre, largeur et réglages de chaque bloc (dont, pour un tableau croisé, l'exploration par le lecteur), avec aperçu immédiat |
 | Réglages › Filtres | Filtres affichés en haut du tableau de bord et valeur sélectionnée à l'ouverture |
 | Réglages › Export et import | Réglages en JSON, à copier ou à reprendre dans un autre document (aucune donnée) |
 | En-tête et pied | Logo, bloc-marque, titre, sous-titre, boutons, pied de page, mention d'accessibilité |
