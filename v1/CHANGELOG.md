@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-18 (détail du compteur de visites)
+- Compteur de visites : `commun/visites.js` recopié (nouvel appel facultatif `VisitesLab.evenement()` pour compter une action sur un élément ; colonnes `Action` et `Element` de la table `Visites`, ajoutées par le bouton *Activer le suivi détaillé* de l'onglet Statistiques ; un document sans ces colonnes continue de fonctionner tel quel). Cet outil ne compte aucun élément : rien ne change pour lui ; la case du détail se règle dans l'onglet Statistiques quand il en a un.
+
 ## 2026-12-17 (menu Exporter)
 - Le bouton d'export garde la taille de son icône et n'affiche plus de texte : il tourne pendant l'export, puis une coche (ou une croix en cas d'échec) apparaît 2 secondes. Le résultat reste annoncé aux lecteurs d'écran.
 - Un menu *Exporter ce bloc* (icône en haut à droite), le même sur tous les blocs : télécharger l'image (PNG), copier l'image, télécharger les données (CSV), copier les données (collage direct dans un tableur). Les tableaux, indicateurs et valeurs uniques ont désormais leur image ; l'image reprend la police Marianne.
