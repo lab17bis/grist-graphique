@@ -1,4 +1,4 @@
-"""Impression en A4 (réglable), titres de colonnes à la ligne, alignement des nombres, barre de défilement visible.
+"""Impression (format au choix du lecteur, A4 imposé en option), titres de colonnes à la ligne, alignement des nombres, barre de défilement visible.
 Lancer un serveur à la racine, puis : PORT=… python3 tests/test_impression_a4.py"""
 import os, json, subprocess, tempfile
 from playwright.sync_api import sync_playwright
@@ -45,16 +45,16 @@ with sync_playwright() as p:
     for al, att in (('droite', 'right'), ('centre', 'center')):
         pg = ouvrir(b, config(al)); s = pg.evaluate(SONDE)
         verifier(f'alignement {al}', s['td'] == att and s['th'] == att, s); pg.close()
-    # impression : A4 par défaut, paysage, navigateur
-    for fmt, attendu in ((None, 'A4 portrait'), ('a4-paysage', 'A4 landscape'), ('navigateur', None)):
+    # impression : A4 portrait, A4 paysage, puis format de la fenêtre d'impression (par défaut)
+    for fmt, attendu in (('a4', 'A4 portrait'), ('a4-paysage', 'A4 landscape'), (None, None)):
         pg = ouvrir(b, config('', fmt), 1300)
         with pg.context.expect_page() as np:
             pg.click('.tb-impression-outils button')
         w = np.value; w.wait_for_load_state(); w.wait_for_timeout(1500)
         css = w.evaluate("() => Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\\n')")
         if attendu: verifier(f'page imposée : {attendu}', f'size:{attendu}' in css.replace(' ', '').replace('A4', 'A4 ').replace('A4 ', 'A4') or f'size:{attendu}' in css, css[-300:])
-        else: verifier('format du navigateur : aucune consigne de page', '@page' not in css.split('<')[0] and 'size:A4' not in css)
-        if fmt is None:
+        else: verifier('par défaut, format de la fenêtre d\'impression : aucune consigne de page', '@page' not in css.split('<')[0] and 'size:A4' not in css)
+        if fmt == 'a4':
             w.emulate_media(media='print')
             fs = w.evaluate("() => { const e = document.querySelector('.tb-impression-filtres'); return parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(document.querySelector('.tb-contenu-impression')).zoom) || 1) }")
             verifier('filtres écrits : au moins 12 px à l\'impression', fs >= 12, fs)
