@@ -87,9 +87,15 @@
     document.body.appendChild(a); a.click(); a.remove();
   }
   function nomFichier(s) { return String(s || "graphique").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "graphique"; }
+  // Une cellule qui commence par = + - @ serait lue comme une formule par un tableur : une apostrophe la garde en texte.
+  // Les nombres signés (« -5,2 », « +12 % ») restent des nombres.
+  function celluleSure(s) {
+    s = String(s === null || s === undefined ? "" : s);
+    return s.length > 1 && /^[=+\-@\t\r]/.test(s) && !/^[+\-]\s?\d[\d\s\u00a0\u202f.,]*([%€]|[a-zA-Zé]{1,10})?$/.test(s.replace(/\s+(?=[%€a-zA-Z])/, "")) ? "'" + s : s;
+  }
   function csv(lignes) {
     return "﻿" + lignes.map(function (l) {
-      return l.map(function (v) { var s = v === null || v === undefined ? "" : String(v); return /[;"\n]/.test(s) ? "\"" + s.replace(/"/g, "\"\"") + "\"" : s; }).join(";");
+      return l.map(function (v) { var s = celluleSure(v); return /[;"\n\r]/.test(s) ? "\"" + s.replace(/"/g, "\"\"") + "\"" : s; }).join(";");
     }).join("\r\n");
   }
 
@@ -808,7 +814,7 @@
   /* ---------- Menu « Exporter » (le même sur tous les blocs) ---------- */
 
   function tsv(lignes) {
-    return lignes.map(function (l) { return l.map(function (v) { return v === null || v === undefined ? "" : String(v).replace(/[\t\r\n]+/g, " "); }).join("\t"); }).join("\r\n");
+    return lignes.map(function (l) { return l.map(function (v) { return celluleSure(String(v === null || v === undefined ? "" : v).replace(/[\t\r\n]+/g, " ")); }).join("\t"); }).join("\r\n");
   }
   // Données d'un indicateur ou d'une valeur unique, lues dans ce qui est affiché (une seule ligne).
   function donneesCarte(carte, b) {
@@ -1101,7 +1107,7 @@
           var multiple = f.multiple !== false, vals = valeursFiltre(f, donnees), choisies = s.valeurs || [];
           var resume = choisies.length ? choisies.join(", ") : (f.libelleTous || "Tout");
           g.className = "fr-input-group tb-filtre tb-filtre--liste";
-          g.innerHTML = "<span class=\"fr-label\" id=\"" + i + "-l\">" + esc(f.libelle || f.colonne) + "</span><details class=\"tb-multi\"><summary class=\"fr-select tb-multi__resume\" aria-labelledby=\"" + i + "-l\">" + esc(resume) + "</summary>" +
+          g.innerHTML = "<span class=\"fr-label\" id=\"" + i + "-l\">" + esc(f.libelle || f.colonne) + "</span><details class=\"tb-multi\"><summary class=\"fr-select tb-multi__resume\" id=\"" + i + "-r\" aria-labelledby=\"" + i + "-l " + i + "-r\">" + esc(resume) + "</summary>" +
             "<div class=\"tb-multi__liste\" role=\"group\" aria-labelledby=\"" + i + "-l\">" +
             "<div class=\"" + (multiple ? "fr-checkbox-group" : "fr-radio-group") + " fr-checkbox-group--sm tb-multi__option\"><input type=\"" + (multiple ? "checkbox" : "radio") + "\" name=\"" + i + "\" id=\"" + i + "-tous\" value=\"\"" + (choisies.length ? "" : " checked") + "><label class=\"fr-label\" for=\"" + i + "-tous\">" + esc(f.libelleTous || "Tout") + "</label></div>" +
             vals.map(function (v, k) {
@@ -1152,8 +1158,9 @@
       var tete = "<meta charset=\"utf-8\"><title>" + esc(tb.titre || "Tableau de bord") + "</title><base href=\"" + esc(document.baseURI) + "\">";
       Array.prototype.forEach.call(document.querySelectorAll("link[rel=stylesheet], style"), function (n) { tete += n.outerHTML; });
       // La copie garde la largeur de l'écran (répartition des blocs conservée) ; à l'impression elle est réduite pour tenir sur la page.
-      // Format : A4 portrait par défaut, « paysage » ou « navigateur » (aucune consigne, la fenêtre d'impression décide) au choix de l'auteur.
-      var fmt = tb.formatImpression === "a4-paysage" || tb.formatImpression === "navigateur" ? tb.formatImpression : "a4";
+      // Format : celui de la fenêtre d'impression par défaut. Un format imposé (@page) masque le choix du papier et de
+      // l'orientation dans certains navigateurs : il ne s'applique que si l'auteur le demande.
+      var fmt = tb.formatImpression === "a4-paysage" || tb.formatImpression === "a4" ? tb.formatImpression : "navigateur";
       var largeur = Math.max(320, Math.round(racine.getBoundingClientRect().width));
       var echelle = Math.min(1, (fmt === "a4-paysage" ? 1000 : 680) / largeur);
       var page = fmt === "navigateur" ? "" : "@page{size:A4 " + (fmt === "a4-paysage" ? "landscape" : "portrait") + ";margin:12mm}";
@@ -1255,7 +1262,7 @@
       });
     }
 
-    function redimensionner() { graphiques.forEach(function (g) { g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }
+    function redimensionner() { graphiques.forEach(function (g) { if (g.isDisposed && g.isDisposed()) { return; } g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }
     var minuterie = null;
     function surRedim() { clearTimeout(minuterie); minuterie = setTimeout(redimensionner, 120); }
     window.addEventListener("resize", surRedim);

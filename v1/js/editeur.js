@@ -436,7 +436,7 @@
       caseInverse(chTb().concat(["exports", "image"]), "Image de chaque graphique (PNG)") +
       caseInverse(chTb().concat(["exports", "donnees"]), "Données de chaque bloc (CSV)") +
       caseInverse(chTb().concat(["impression"]), "Bouton « Imprimer le tableau de bord »") +
-      choix(chTb().concat(["formatImpression"]), "Format de la page imprimée", [["a4", "A4 portrait"], ["a4-paysage", "A4 paysage"], ["navigateur", "Celui du navigateur (souvent Letter aux États-Unis)"]], { defaut: "a4", aide: "Évite que les blocs soient coupés quand la page de réglage de l'imprimante est en US Letter. La personne qui imprime peut toujours le changer dans la fenêtre d'impression." }) +
+      choix(chTb().concat(["formatImpression"]), "Format de la page imprimée", [["navigateur", "Au choix de la personne qui imprime"], ["a4", "Toujours en A4 portrait"], ["a4-paysage", "Toujours en A4 paysage"]], { defaut: "navigateur", aide: "Un format imposé évite une impression en Letter US, mais certains navigateurs masquent alors le choix du papier et de l'orientation." }) +
       "<p class=\"fr-hint-text fr-mb-2w\">Masquer un bouton ne protège pas les données : la page publique lit le document comme un visiteur anonyme (voir l'onglet Publication). Le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.</p></div>";
     h += "</div>";
 

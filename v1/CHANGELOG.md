@@ -2,6 +2,16 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-22 (corrections issues de l'audit)
+- Impression : le format du papier est de nouveau au choix de la personne qui imprime. L'A4 imposé la veille masquait ce choix dans certains navigateurs ; il reste disponible dans *Format de la page imprimée* (toujours en A4 portrait, toujours en A4 paysage).
+- Données exportées (CSV et copie) : une cellule qui commence par `=`, `+`, `-` ou `@` n'est plus lue comme une formule par un tableur ; les nombres signés restent des nombres.
+- Filtres à choix multiples : le nom annoncé aux lecteurs d'écran comprend la valeur choisie.
+- Correction : plus d'erreur au redimensionnement après avoir quitté l'aperçu.
+- Téléphone : les sous-rubriques des réglages s'affichent sous les onglets, et non plus au-dessus ; plus de débordement en largeur.
+- Pages publiques : un bandeau prévient quand le document affiché est hébergé sur un serveur qui n'est pas reconnu comme un serveur de l'administration (`commun/instances.js`). Rien n'est bloqué. Copie hébergée ailleurs : ajoutez votre serveur à la liste.
+- La page ne charge plus rien depuis jsDelivr : styles et icônes du DSFR sont dans `vendor/dsfr/`.
+- Publication : contrôle rapide des pages (`tests/test_fumee.py`), étiquette à chaque version stable (`outils/publier-version.sh`) et retour arrière (`outils/revenir-version.sh`).
+
 ## 2026-12-18 (impression A4 et tableaux)
 - Impression : la copie imprimable demande le format **A4 portrait** (marges 12 mm) au lieu de laisser le navigateur choisir, souvent Letter US. Réglage *Format de la page imprimée* (*Réglages › Tableau de bord*) : A4 portrait (par défaut), A4 paysage ou « celui du navigateur » pour retrouver l'ancien comportement. La personne qui imprime peut toujours changer le format dans la fenêtre d'impression.
 - Impression : un bloc qui ne tient pas en fin de page passe en entier sur la page suivante, tableaux compris ; un tableau plus long qu'une page se poursuit sur la suivante, en-tête répété. Le titre ne reste plus seul en bas de page.
