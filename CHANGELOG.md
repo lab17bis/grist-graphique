@@ -2,6 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## En essai (adresse sans numéro, pas encore dans v1)
+- Réglages : « Dupliquer » a une icône lisible (deux feuilles) à la place d'un carré plein.
+
 ## 2026-12-22 (corrections issues de l'audit)
 - Impression : le format du papier est de nouveau au choix de la personne qui imprime. L'A4 imposé le 18 décembre masquait ce choix dans certains navigateurs ; il reste disponible dans *Format de la page imprimée* (toujours en A4 portrait, toujours en A4 paysage).
 - Données exportées (CSV et copie) : une cellule qui commence par `=`, `+`, `-` ou `@` n'est plus lue comme une formule par un tableur ; les nombres signés restent des nombres.

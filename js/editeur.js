@@ -458,7 +458,7 @@
         " <span class=\"fr-text--xs ed-gris\">" + esc((LARGEURS.find(function (l) { return l[0] === (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)); }) || [0, ""])[1].toLowerCase()) + (b.table ? " · " + esc(b.table) : "") + "</span></button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-up-line\" title=\"Monter\" data-action=\"monter\" data-i=\"" + i + "\"" + (i === 0 ? " disabled" : "") + ">Monter</button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-arrow-down-line\" title=\"Descendre\" data-action=\"descendre\" data-i=\"" + i + "\"" + (i === t.blocs.length - 1 ? " disabled" : "") + ">Descendre</button>" +
-        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-file-copy-line\" title=\"Dupliquer\" data-action=\"dupliquer\" data-i=\"" + i + "\">Dupliquer</button>" +
+        "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-add-line icone-dupliquer\" title=\"Dupliquer\" data-action=\"dupliquer\" data-i=\"" + i + "\">Dupliquer</button>" +
         "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line\" title=\"Supprimer\" data-action=\"supprimer\" data-i=\"" + i + "\">Supprimer</button></div>";
       if (ouvert) {
         h += "<div class=\"ed-bloc__corps\"><div class=\"ed-bloc__form\">" + formBloc(ch, b) + "</div>" +
