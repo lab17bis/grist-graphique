@@ -27,7 +27,10 @@ with sync_playwright() as p:
     pg.locator('[data-action="ajouter-bloc"][data-type="tableau"]').click(); pg.wait_for_timeout(300)
     verifier('section « Exploration par le lecteur » proposée', pg.get_by_text('Exploration par le lecteur').count() >= 1)
     verifier('colonnes proposées masquées tant que la case est décochée', pg.get_by_text('Colonnes proposées pour les lignes').count() == 0)
+    verifier('réglages secondaires repliés', pg.locator('.ed-volet').count() >= 2 and pg.locator('.ed-volet[open]').count() == 0)
+    pg.locator('.ed-volet summary', has_text='Exploration par le lecteur').click()
     pg.locator('label', has_text='Laisser le lecteur choisir').click(); pg.wait_for_timeout(300)
+    verifier('volet resté ouvert après un réglage', pg.locator('.ed-volet[open]').count() == 1)
     verifier('colonnes proposées affichées une fois la case cochée', pg.get_by_text('Colonnes proposées pour les lignes').count() == 1 and pg.get_by_text('Colonnes proposées pour les colonnes').count() == 1)
     # Seules les colonnes de regroupement (pas les nombres) sont proposées
     zone = pg.locator('fieldset', has_text='Colonnes proposées pour les lignes')

@@ -402,7 +402,32 @@
     return h;
   }
 
-  function formBloc(ch, b) {
+  // Réglages d'un bloc : titre, type et données sont ouverts, le reste est replié. Un volet ouvert le reste tant que la page
+  // n'est pas rechargée ; son titre dit s'il contient déjà quelque chose.
+  var REPLIES = ["Ce qui est calculé", "Présentation", "Lignes prises en compte", "Comparaison et objectif", "Seuils d'alerte (management visuel)", "Exploration par le lecteur"];
+  var volets = {};
+  function resumeVolet(titre, b) {
+    var n = titre === "Lignes prises en compte" ? (b.filtres || []).length : 0;
+    if (n) { return n + (n > 1 ? " conditions" : " condition"); }
+    if (titre === "Exploration par le lecteur" && b.exploration && b.exploration.actif) { return "activée"; }
+    if (titre === "Ce qui est calculé" && b.mesures && b.mesures.length) { return b.mesures.map(function (m) { return m.libelle || C.libelleMesure(m, colonnesDe(b.table)); }).join(", "); }
+    return "";
+  }
+  function replier(html, b) {
+    return html.split(/(?=<h4 class="fr-h6 ed-titre">)/).map(function (p) {
+      var m = /^<h4 class="fr-h6 ed-titre">([^<]*)<\/h4>/.exec(p);
+      if (!m || REPLIES.indexOf(m[1]) < 0) { return p; }
+      var cle = b.id + "|" + m[1], r = resumeVolet(m[1], b);
+      return "<details class=\"ed-volet\" data-volet=\"" + esc(cle) + "\"" + (volets[cle] ? " open" : "") + "><summary>" + m[1] + (r ? "<span class=\"fr-text--xs ed-gris ed-volet__resume\">" + esc(r) + "</span>" : "") + "</summary><div>" + p.slice(m[0].length) + "</div></details>";
+    }).join("");
+  }
+  document.addEventListener("toggle", function (ev) {
+    var d = ev.target;
+    if (d.hasAttribute && d.hasAttribute("data-volet") && d.isConnected) { volets[d.getAttribute("data-volet")] = d.open; }
+  }, true);
+
+  function formBloc(ch, b) { return replier(reglagesDuBloc(ch, b), b); }
+  function reglagesDuBloc(ch, b) {
     var h = champsCommuns(ch, b);
     if (b.type === "texte") {
       return h + texte(ch.concat(["contenu"]), "Texte", { multiligne: true, lignes: 8, aide: "Une ligne vide sépare les paragraphes. **gras**, *italique*, « - » en début de ligne pour une liste, « ### » pour un intertitre, [texte](https://…) pour un lien." });

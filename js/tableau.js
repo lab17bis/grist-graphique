@@ -36,6 +36,28 @@
 
   var POLICE = "Marianne, arial, sans-serif";
   var GRIS = "#3a3a3a", GRIS_CLAIR = "#666666", TRAIT = "#dddddd";
+  // Thème sombre : les couleurs sont choisies pour un fond blanc ; à l'affichage, les gris sont inversés et une teinte
+  // trop foncée est éclaircie jusqu'à 3:1 sur le fond sombre. Les réglages enregistrés ne changent pas.
+  var SOMBRE = { "#3a3a3a": "#cecece", "#666666": "#a8a8a8", "#dddddd": "#3a3a3a", "#eeeeee": "#343434", "#161616": "#ffffff", "#f5f5fe": "#21213f", "#000091": "#8585f6", "#fff": "#1e1e1e", "#ffffff": "#1e1e1e", "rgba(255,255,255,0.88)": "rgba(30,30,30,0.88)" };
+  function estSombre() { return document.documentElement.getAttribute("data-fr-theme") === "dark"; }
+  function versSombre(c) {
+    var fixe = SOMBRE[c.toLowerCase()];
+    if (fixe) { return fixe; }
+    if (!/^#[0-9a-f]{6}$/i.test(c)) { return c; }
+    var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); });
+    function hexa() { return "#" + v.map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join(""); }
+    for (var n = 0; n < 12 && 16.67 / contrasteBlanc(hexa()) < 3; n++) { v = v.map(function (x) { return x + (255 - x) * 0.12; }); }
+    return hexa();
+  }
+  function auTheme(o) {
+    if (!estSombre()) { return o; }
+    if (typeof o === "string") { return versSombre(o); }
+    if (Array.isArray(o)) { return o.map(auTheme); }
+    if (o && Object.getPrototypeOf(o) === Object.prototype) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = k === "data" && typeof o[k][0] === "string" || k === "name" || k === "text" ? o[k] : auTheme(o[k]); }); return r; }
+    return o;
+  }
+  // Pose les réglages d'un graphique dans le thème courant ; ils sont gardés pour redessiner si le thème change.
+  function poser(ch, o, tout) { ch.__brut = o; ch.setOption(auTheme(o), !!tout); }
 
   /* ---------- Utilitaires ---------- */
 
@@ -591,7 +613,7 @@
       z.setAttribute("aria-hidden", "true");
       corps.firstChild.appendChild(z);
       var ch = global.echarts.init(z, null, { renderer: "svg" });
-      ch.setOption({ animation: false, grid: { left: 0, right: 0, top: 4, bottom: 0 }, xAxis: { type: "category", show: false, data: g.categories.map(function (c) { return c.libelle; }) }, yAxis: { type: "value", show: false }, series: [{ type: "line", data: g.series[0].valeurs, symbol: "none", smooth: true, lineStyle: { width: 2, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] }, areaStyle: { opacity: 0.12, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] } }] });
+      poser(ch, { animation: false, grid: { left: 0, right: 0, top: 4, bottom: 0 }, xAxis: { type: "category", show: false, data: g.categories.map(function (c) { return c.libelle; }) }, yAxis: { type: "value", show: false }, series: [{ type: "line", data: g.series[0].valeurs, symbol: "none", smooth: true, lineStyle: { width: 2, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] }, areaStyle: { opacity: 0.12, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] } }] });
       return { graphique: ch, entetes: ["Mesure", "Valeur"], lignes: [[C.libelleMesure(m, t.colonnes), C.format(v, f)]] };
     }
     return { entetes: ["Mesure", "Valeur"], lignes: [[b.libelleValeur || C.libelleMesure(m, t.colonnes), C.format(v, f)]] };
@@ -850,7 +872,8 @@
     });
   }
   // Image d'un bloc : capture de la carte (titre compris, boutons exclus) ; à défaut, le graphique seul.
-  function imageBloc(carte, res) {
+  function imageBloc(carte, res) { return global.ThemeLab ? global.ThemeLab.enClair(function () { return imageClaire(carte, res); }) : imageClaire(carte, res); }
+  function imageClaire(carte, res) {
     function repli() {
       if (res && res.graphique && res.graphique.getDataURL) { return svgEnPng(res.graphique.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" })); }
       return Promise.reject(new Error("capture indisponible"));
@@ -967,8 +990,8 @@
       if (ch) {
         if (["secteurs", "anneau"].indexOf(b.forme) >= 0) {
           ch.__adapter = function () { return adapterParts(g.option, b, ch.getWidth()); };
-          ch.setOption(ch.__adapter());
-        } else { ch.setOption(g.option); }
+          poser(ch, ch.__adapter());
+        } else { poser(ch, g.option); }
         if (opts.surClic && b.axe && b.axe.colonne && ["nuage", "jauge", "carte-chaleur"].indexOf(b.forme) < 0) {
           ch.on("click", function (p) {
             var cats = (g.groupes && g.groupes.categories) || [];
@@ -1288,7 +1311,9 @@
       });
     }
 
-    function redimensionner() { graphiques.forEach(function (g) { if (g.isDisposed && g.isDisposed()) { return; } g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }
+    function redimensionner() { graphiques.forEach(function (g) { if (g.isDisposed && g.isDisposed()) { return; } g.resize(); if (g.__adapter) { poser(g, g.__adapter(), true); } }); }
+    function redessiner() { graphiques.forEach(function (g) { if (g.__brut && !(g.isDisposed && g.isDisposed())) { poser(g, g.__brut, true); } }); }
+    document.addEventListener("lab-theme", redessiner);
     var minuterie = null;
     function surRedim() { clearTimeout(minuterie); minuterie = setTimeout(redimensionner, 120); }
     window.addEventListener("resize", surRedim);
@@ -1304,6 +1329,7 @@
       detruire: function () {
         window.removeEventListener("resize", surRedim);
         window.removeEventListener("beforeprint", redimensionner);
+        document.removeEventListener("lab-theme", redessiner);
         graphiques.forEach(function (g) { try { g.dispose(); } catch (e) { /* déjà libéré */ } });
         conteneur.innerHTML = "";
       }

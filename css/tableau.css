@@ -65,8 +65,8 @@
 /* Tableau à plusieurs mesures : tri par clic et écart au total (signe écrit, couleur en renfort). */
 .tb-tri { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; text-align: inherit; }
 .tb-tri:hover { text-decoration: underline; }
-.tb-ecart--bon { color: #18753c; }
-.tb-ecart--mauvais { color: #ce0500; }
+.tb-ecart--bon { color: var(--text-default-success, #18753c); }
+.tb-ecart--mauvais { color: var(--text-default-error, #ce0500); }
 
 /* Pastille d'un choix (colonne Choice/ChoiceList) : forme de badge DSFR, couleur de Grist */
 .tb-pastille { display: inline-block; padding: 0 .5rem; border-radius: .25rem; font-size: .75rem; line-height: 1.5rem; font-weight: 700; background: #eee; color: #161616; white-space: nowrap; margin: .0625rem 0; }
