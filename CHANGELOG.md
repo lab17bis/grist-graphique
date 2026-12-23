@@ -4,6 +4,7 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
 - Réglages d'un bloc : titre, type et données ouverts, le reste replié, avec un rappel de ce qui est déjà réglé.
 - Graphiques lisibles en thème sombre ; les images exportées restent sur fond clair.
 - Clavier et lecteurs d'écran : à chaque changement d'écran, le titre reçoit le focus ; il est repris dans le titre de l'onglet du navigateur. Seuls les messages courts sont annoncés, pas la page entière.

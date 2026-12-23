@@ -793,7 +793,7 @@
     zoneTable = el("div", "tb-explo__tableau");
     var selects = {};
     function selecteur(cle, libelle, options) {
-      var g = el("div", "fr-select-group fr-select-group--sm");
+      var g = el("div", "fr-select-group");
       g.innerHTML = "<label class=\"fr-label\" for=\"" + idb + "-" + cle + "\">" + esc(libelle) + "</label><select class=\"fr-select\" id=\"" + idb + "-" + cle + "\">" +
         options.map(function (o) { return "<option value=\"" + esc(o[0]) + "\">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
       zone.appendChild(g); selects[cle] = g.querySelector("select");
