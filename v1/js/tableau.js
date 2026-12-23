@@ -36,6 +36,28 @@
 
   var POLICE = "Marianne, arial, sans-serif";
   var GRIS = "#3a3a3a", GRIS_CLAIR = "#666666", TRAIT = "#dddddd";
+  // Thème sombre : les couleurs sont choisies pour un fond blanc ; à l'affichage, les gris sont inversés et une teinte
+  // trop foncée est éclaircie jusqu'à 3:1 sur le fond sombre. Les réglages enregistrés ne changent pas.
+  var SOMBRE = { "#3a3a3a": "#cecece", "#666666": "#a8a8a8", "#dddddd": "#3a3a3a", "#eeeeee": "#343434", "#161616": "#ffffff", "#f5f5fe": "#21213f", "#000091": "#8585f6", "#fff": "#1e1e1e", "#ffffff": "#1e1e1e", "rgba(255,255,255,0.88)": "rgba(30,30,30,0.88)" };
+  function estSombre() { return document.documentElement.getAttribute("data-fr-theme") === "dark"; }
+  function versSombre(c) {
+    var fixe = SOMBRE[c.toLowerCase()];
+    if (fixe) { return fixe; }
+    if (!/^#[0-9a-f]{6}$/i.test(c)) { return c; }
+    var v = [1, 3, 5].map(function (i) { return parseInt(c.substr(i, 2), 16); });
+    function hexa() { return "#" + v.map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join(""); }
+    for (var n = 0; n < 12 && 16.67 / contrasteBlanc(hexa()) < 3; n++) { v = v.map(function (x) { return x + (255 - x) * 0.12; }); }
+    return hexa();
+  }
+  function auTheme(o) {
+    if (!estSombre()) { return o; }
+    if (typeof o === "string") { return versSombre(o); }
+    if (Array.isArray(o)) { return o.map(auTheme); }
+    if (o && Object.getPrototypeOf(o) === Object.prototype) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = k === "data" && typeof o[k][0] === "string" || k === "name" || k === "text" ? o[k] : auTheme(o[k]); }); return r; }
+    return o;
+  }
+  // Pose les réglages d'un graphique dans le thème courant ; ils sont gardés pour redessiner si le thème change.
+  function poser(ch, o, tout) { ch.__brut = o; ch.setOption(auTheme(o), !!tout); }
 
   /* ---------- Utilitaires ---------- */
 
@@ -591,7 +613,7 @@
       z.setAttribute("aria-hidden", "true");
       corps.firstChild.appendChild(z);
       var ch = global.echarts.init(z, null, { renderer: "svg" });
-      ch.setOption({ animation: false, grid: { left: 0, right: 0, top: 4, bottom: 0 }, xAxis: { type: "category", show: false, data: g.categories.map(function (c) { return c.libelle; }) }, yAxis: { type: "value", show: false }, series: [{ type: "line", data: g.series[0].valeurs, symbol: "none", smooth: true, lineStyle: { width: 2, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] }, areaStyle: { opacity: 0.12, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] } }] });
+      poser(ch, { animation: false, grid: { left: 0, right: 0, top: 4, bottom: 0 }, xAxis: { type: "category", show: false, data: g.categories.map(function (c) { return c.libelle; }) }, yAxis: { type: "value", show: false }, series: [{ type: "line", data: g.series[0].valeurs, symbol: "none", smooth: true, lineStyle: { width: 2, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] }, areaStyle: { opacity: 0.12, color: (PALETTES[b.palette] || PALETTES.dsfr)[0] } }] });
       return { graphique: ch, entetes: ["Mesure", "Valeur"], lignes: [[C.libelleMesure(m, t.colonnes), C.format(v, f)]] };
     }
     return { entetes: ["Mesure", "Valeur"], lignes: [[b.libelleValeur || C.libelleMesure(m, t.colonnes), C.format(v, f)]] };
@@ -771,7 +793,7 @@
     zoneTable = el("div", "tb-explo__tableau");
     var selects = {};
     function selecteur(cle, libelle, options) {
-      var g = el("div", "fr-select-group fr-select-group--sm");
+      var g = el("div", "fr-select-group");
       g.innerHTML = "<label class=\"fr-label\" for=\"" + idb + "-" + cle + "\">" + esc(libelle) + "</label><select class=\"fr-select\" id=\"" + idb + "-" + cle + "\">" +
         options.map(function (o) { return "<option value=\"" + esc(o[0]) + "\">" + esc(o[1]) + "</option>"; }).join("") + "</select>";
       zone.appendChild(g); selects[cle] = g.querySelector("select");
@@ -850,7 +872,8 @@
     });
   }
   // Image d'un bloc : capture de la carte (titre compris, boutons exclus) ; à défaut, le graphique seul.
-  function imageBloc(carte, res) {
+  function imageBloc(carte, res) { return global.ThemeLab ? global.ThemeLab.enClair(function () { return imageClaire(carte, res); }) : imageClaire(carte, res); }
+  function imageClaire(carte, res) {
     function repli() {
       if (res && res.graphique && res.graphique.getDataURL) { return svgEnPng(res.graphique.getDataURL({ type: "png", pixelRatio: 2, backgroundColor: "#fff" })); }
       return Promise.reject(new Error("capture indisponible"));
@@ -926,6 +949,7 @@
   }
 
   // Rend un bloc dans « carte » (élément vide). Renvoie { graphique, entetes, lignes, brutes }.
+  var nExports = 0;
   function rendreBloc(carte, b, donnees, opts) {
     opts = opts || {};
     var ctx = { moisDebut: opts.moisDebut, maintenant: opts.maintenant };
@@ -966,8 +990,8 @@
       if (ch) {
         if (["secteurs", "anneau"].indexOf(b.forme) >= 0) {
           ch.__adapter = function () { return adapterParts(g.option, b, ch.getWidth()); };
-          ch.setOption(ch.__adapter());
-        } else { ch.setOption(g.option); }
+          poser(ch, ch.__adapter());
+        } else { poser(ch, g.option); }
         if (opts.surClic && b.axe && b.axe.colonne && ["nuage", "jauge", "carte-chaleur"].indexOf(b.forme) < 0) {
           ch.on("click", function (p) {
             var cats = (g.groupes && g.groupes.categories) || [];
@@ -1064,11 +1088,20 @@
     }
     if (tb.impression !== false && opts.interactif !== false) {
       var outilsImp = el("div", "tb-impression-outils");
-      var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
-      bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
-      bimp.addEventListener("click", function () { imprimer(); });
-      outilsImp.appendChild(bimp);
-      racine.appendChild(outilsImp);
+      if (global.ExportLab) {
+        // Même bouton que dans les autres widgets, à droite du titre. Les données suivent les filtres choisis.
+        var idExport = "tableau-" + (++nExports), donneesOui = opts.exports !== false && !(opts.exports && opts.exports.donnees === false);
+        outilsImp.innerHTML = global.ExportLab.bouton(idExport, { csv: donneesOui ? "Tableaux (CSV)" : false, imprimer: true });
+        global.ExportLab.definir(idExport, { csv: exporterDonnees, imprimer: function () { imprimer(); } });
+      } else {
+        var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
+        bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
+        bimp.addEventListener("click", function () { imprimer(); });
+        outilsImp.appendChild(bimp);
+      }
+      var titreTb = racine.querySelector(".tb-titre");
+      if (titreTb && global.ExportLab) { var ligneTitre = el("div", "tb-ligne-titre"); titreTb.parentNode.insertBefore(ligneTitre, titreTb); ligneTitre.appendChild(titreTb); ligneTitre.appendChild(outilsImp); }
+      else { racine.appendChild(outilsImp); }
     }
     var derive = el("div", "tb-derive");
     racine.appendChild(derive);
@@ -1151,6 +1184,20 @@
       resumeImp.innerHTML = "<strong>Filtres appliqués</strong> — " + (parts.length ? esc(parts.join(" ; ")) : "aucun, toutes les données sont prises en compte.");
     }
 
+    // Toutes les données affichées, bloc par bloc, dans un seul fichier. Un bloc dont l'export est désactivé n'y figure pas.
+    var rendus = [];
+    function exporterDonnees() {
+      var lignes = [], valeurs = [];
+      rendus.forEach(function (x) {
+        if (x.b.type === "texte") { return; }
+        if (x.b.type === "indicateur" || x.b.type === "valeur") { valeurs = valeurs.concat(donneesCarte(x.carte, x.b).lignes); return; }
+        if (x.r && x.r.entetes) { lignes.push([], [x.b.titre || "Bloc"], x.r.entetes); lignes = lignes.concat(x.r.brutes || x.r.lignes); }
+      });
+      if (!valeurs.length && !lignes.length) { throw new Error("Aucune donnée à exporter."); }
+      telecharger(nomFichier(tb.titre) + ".csv", csv([[tb.titre || "Tableau de bord"]].concat(valeurs.length ? [[], ["Indicateur", "Valeur", "Détail"]] : [], valeurs, lignes)), "text/csv;charset=utf-8");
+      return "Tableaux téléchargés.";
+    }
+
     function imprimer() {
       var w = null;
       try { w = window.open("", "_blank"); } catch (e) { w = null; }
@@ -1218,6 +1265,7 @@
         return;
       }
       var enAlerte = [];
+      rendus = [];
       tb.blocs.forEach(function (b) {
         var col = el("div", "fr-col-12 fr-col-md-" + (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)));
         var carte = el("section");
@@ -1226,6 +1274,7 @@
         grille.appendChild(col);
         try {
           var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports === false ? false : tb.exports });
+          rendus.push({ b: b, carte: carte, r: r });
           if (r.graphique) { graphiques.push(r.graphique); }
           var code = carte.classList.contains("tb-bloc--statut-rouge") ? "rouge" : carte.classList.contains("tb-bloc--statut-orange") ? "orange" : "";
           if (code) { enAlerte.push({ code: code, titre: b.titre || "Indicateur", carte: carte }); }
@@ -1262,7 +1311,9 @@
       });
     }
 
-    function redimensionner() { graphiques.forEach(function (g) { if (g.isDisposed && g.isDisposed()) { return; } g.resize(); if (g.__adapter) { g.setOption(g.__adapter(), true); } }); }
+    function redimensionner() { graphiques.forEach(function (g) { if (g.isDisposed && g.isDisposed()) { return; } g.resize(); if (g.__adapter) { poser(g, g.__adapter(), true); } }); }
+    function redessiner() { graphiques.forEach(function (g) { if (g.__brut && !(g.isDisposed && g.isDisposed())) { poser(g, g.__brut, true); } }); }
+    document.addEventListener("lab-theme", redessiner);
     var minuterie = null;
     function surRedim() { clearTimeout(minuterie); minuterie = setTimeout(redimensionner, 120); }
     window.addEventListener("resize", surRedim);
@@ -1278,6 +1329,7 @@
       detruire: function () {
         window.removeEventListener("resize", surRedim);
         window.removeEventListener("beforeprint", redimensionner);
+        document.removeEventListener("lab-theme", redessiner);
         graphiques.forEach(function (g) { try { g.dispose(); } catch (e) { /* déjà libéré */ } });
         conteneur.innerHTML = "";
       }

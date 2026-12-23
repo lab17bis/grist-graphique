@@ -2,8 +2,22 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## 2026-12-23
+
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
+- Réglages d'un bloc : titre, type et données ouverts, le reste replié, avec un rappel de ce qui est déjà réglé.
+- Graphiques lisibles en thème sombre ; les images exportées restent sur fond clair.
+- Clavier et lecteurs d'écran : à chaque changement d'écran, le titre reçoit le focus ; il est repris dans le titre de l'onglet du navigateur. Seuls les messages courts sont annoncés, pas la page entière.
+- Thème clair, sombre ou automatique : un seul choix dans le pied de page, commun à tous les widgets.
+- Bouton « Exporter », le même dans tous les widgets : tableau (CSV), image, impression ou PDF, copie. Les fichiers sont fabriqués dans le navigateur, avec les filtres en cours.
+- Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
+- Volets dépliants : présentation de l'accordéon du DSFR.
+- Navigation principale du DSFR, sur une seule ligne, y compris sur téléphone.
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
+- Réglages : « Dupliquer » a une icône lisible (deux feuilles) à la place d'un carré plein.
+
 ## 2026-12-22 (corrections issues de l'audit)
-- Impression : le format du papier est de nouveau au choix de la personne qui imprime. L'A4 imposé la veille masquait ce choix dans certains navigateurs ; il reste disponible dans *Format de la page imprimée* (toujours en A4 portrait, toujours en A4 paysage).
+- Impression : le format du papier est de nouveau au choix de la personne qui imprime. L'A4 imposé le 18 décembre masquait ce choix dans certains navigateurs ; il reste disponible dans *Format de la page imprimée* (toujours en A4 portrait, toujours en A4 paysage).
 - Données exportées (CSV et copie) : une cellule qui commence par `=`, `+`, `-` ou `@` n'est plus lue comme une formule par un tableur ; les nombres signés restent des nombres.
 - Filtres à choix multiples : le nom annoncé aux lecteurs d'écran comprend la valeur choisie.
 - Correction : plus d'erreur au redimensionnement après avoir quitté l'aperçu.
@@ -13,7 +27,7 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 - Publication : contrôle rapide des pages (`tests/test_fumee.py`), étiquette à chaque version stable (`outils/publier-version.sh`) et retour arrière (`outils/revenir-version.sh`).
 
 ## 2026-12-18 (impression A4 et tableaux)
-- Impression : la copie imprimable demande le format **A4 portrait** (marges 12 mm) au lieu de laisser le navigateur choisir, souvent Letter US. Réglage *Format de la page imprimée* (*Réglages › Tableau de bord*) : A4 portrait (par défaut), A4 paysage ou « celui du navigateur » pour retrouver l'ancien comportement. La personne qui imprime peut toujours changer le format dans la fenêtre d'impression.
+- Impression : la copie imprimable demande le format **A4 portrait** (marges 12 mm) au lieu de laisser le navigateur choisir, souvent Letter US. Réglage *Format de la page imprimée* (*Réglages › Tableau de bord*) : A4 portrait (par défaut), A4 paysage ou « celui du navigateur » pour retrouver l'ancien comportement.
 - Impression : un bloc qui ne tient pas en fin de page passe en entier sur la page suivante, tableaux compris ; un tableau plus long qu'une page se poursuit sur la suivante, en-tête répété. Le titre ne reste plus seul en bas de page.
 - Impression : le texte des filtres appliqués garde une taille lisible (12 pt) malgré la réduction de la page.
 - Tableaux : réglage *Alignement des nombres* (à gauche, au centre, à droite), pour le tableau à plusieurs mesures et le tableau croisé. Sans réglage, rien ne change (à gauche).

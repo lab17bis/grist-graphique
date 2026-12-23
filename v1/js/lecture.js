@@ -62,14 +62,11 @@
     app.innerHTML = "";
     // Plusieurs tableaux de bord : navigation entre eux.
     if (config.tableaux.length > 1 && !integre) {
-      var nav = document.createElement("nav");
-      nav.className = "fr-mb-3w";
-      nav.setAttribute("aria-label", "Tableaux de bord");
-      nav.innerHTML = "<ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\">" + config.tableaux.map(function (t) {
-        var actif = t.id === tb.id;
+      var nav = document.createElement("div");
+      nav.innerHTML = window.NavLab.nav(config.tableaux.map(function (t) {
         var lien = new URL(location.href); lien.searchParams.set("tableau", t.id);
-        return "<li><a class=\"fr-btn " + (actif ? "" : "fr-btn--secondary") + "\" href=\"" + esc(lien.pathname + lien.search) + "\" data-tableau=\"" + esc(t.id) + "\"" + (actif ? " aria-current=\"page\"" : "") + ">" + esc(t.titre || t.id) + "</a></li>";
-      }).join("") + "</ul>";
+        return { libelle: t.titre || t.id, href: lien.pathname + lien.search, attributs: "data-tableau=\"" + esc(t.id) + "\"", actif: t.id === tb.id };
+      }), { libelle: "Tableaux de bord" });
       nav.addEventListener("click", function (ev) {
         var a = ev.target.closest("[data-tableau]");
         if (!a || source.mode !== "widget") { return; }
