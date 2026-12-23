@@ -926,6 +926,7 @@
   }
 
   // Rend un bloc dans « carte » (élément vide). Renvoie { graphique, entetes, lignes, brutes }.
+  var nExports = 0;
   function rendreBloc(carte, b, donnees, opts) {
     opts = opts || {};
     var ctx = { moisDebut: opts.moisDebut, maintenant: opts.maintenant };
@@ -1064,11 +1065,20 @@
     }
     if (tb.impression !== false && opts.interactif !== false) {
       var outilsImp = el("div", "tb-impression-outils");
-      var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
-      bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
-      bimp.addEventListener("click", function () { imprimer(); });
-      outilsImp.appendChild(bimp);
-      racine.appendChild(outilsImp);
+      if (global.ExportLab) {
+        // Même bouton que dans les autres widgets, à droite du titre. Les données suivent les filtres choisis.
+        var idExport = "tableau-" + (++nExports), donneesOui = opts.exports !== false && !(opts.exports && opts.exports.donnees === false);
+        outilsImp.innerHTML = global.ExportLab.bouton(idExport, { csv: donneesOui ? "Tableaux (CSV)" : false, imprimer: true });
+        global.ExportLab.definir(idExport, { csv: exporterDonnees, imprimer: function () { imprimer(); } });
+      } else {
+        var bimp = el("button", "fr-btn fr-btn--tertiary fr-btn--sm fr-icon-printer-line fr-btn--icon-left", "Imprimer le tableau de bord");
+        bimp.type = "button"; bimp.title = "Ouvre une version complète, avec les filtres choisis, prête à imprimer";
+        bimp.addEventListener("click", function () { imprimer(); });
+        outilsImp.appendChild(bimp);
+      }
+      var titreTb = racine.querySelector(".tb-titre");
+      if (titreTb && global.ExportLab) { var ligneTitre = el("div", "tb-ligne-titre"); titreTb.parentNode.insertBefore(ligneTitre, titreTb); ligneTitre.appendChild(titreTb); ligneTitre.appendChild(outilsImp); }
+      else { racine.appendChild(outilsImp); }
     }
     var derive = el("div", "tb-derive");
     racine.appendChild(derive);
@@ -1151,6 +1161,20 @@
       resumeImp.innerHTML = "<strong>Filtres appliqués</strong> — " + (parts.length ? esc(parts.join(" ; ")) : "aucun, toutes les données sont prises en compte.");
     }
 
+    // Toutes les données affichées, bloc par bloc, dans un seul fichier. Un bloc dont l'export est désactivé n'y figure pas.
+    var rendus = [];
+    function exporterDonnees() {
+      var lignes = [], valeurs = [];
+      rendus.forEach(function (x) {
+        if (x.b.type === "texte") { return; }
+        if (x.b.type === "indicateur" || x.b.type === "valeur") { valeurs = valeurs.concat(donneesCarte(x.carte, x.b).lignes); return; }
+        if (x.r && x.r.entetes) { lignes.push([], [x.b.titre || "Bloc"], x.r.entetes); lignes = lignes.concat(x.r.brutes || x.r.lignes); }
+      });
+      if (!valeurs.length && !lignes.length) { throw new Error("Aucune donnée à exporter."); }
+      telecharger(nomFichier(tb.titre) + ".csv", csv([[tb.titre || "Tableau de bord"]].concat(valeurs.length ? [[], ["Indicateur", "Valeur", "Détail"]] : [], valeurs, lignes)), "text/csv;charset=utf-8");
+      return "Tableaux téléchargés.";
+    }
+
     function imprimer() {
       var w = null;
       try { w = window.open("", "_blank"); } catch (e) { w = null; }
@@ -1218,6 +1242,7 @@
         return;
       }
       var enAlerte = [];
+      rendus = [];
       tb.blocs.forEach(function (b) {
         var col = el("div", "fr-col-12 fr-col-md-" + (b.largeur || (b.type === "indicateur" || b.type === "valeur" ? 3 : 6)));
         var carte = el("section");
@@ -1226,6 +1251,7 @@
         grille.appendChild(col);
         try {
           var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports === false ? false : tb.exports });
+          rendus.push({ b: b, carte: carte, r: r });
           if (r.graphique) { graphiques.push(r.graphique); }
           var code = carte.classList.contains("tb-bloc--statut-rouge") ? "rouge" : carte.classList.contains("tb-bloc--statut-orange") ? "orange" : "";
           if (code) { enAlerte.push({ code: code, titre: b.titre || "Indicateur", carte: carte }); }

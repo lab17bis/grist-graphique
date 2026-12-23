@@ -43,13 +43,13 @@ with sync_playwright() as p:
     v2 = pg.evaluate("() => Array.from(document.querySelectorAll('.tb-kpi__valeur')).map(e => e.textContent.replace(/[\\u00a0\\u202f]/g, ' ').trim())")
     verifier('filtres globaux appliqués à la valeur unique', v2 != v)
     # impression : résumé des filtres, bouton
-    verifier('bouton Imprimer présent', pg.locator('.tb-impression-outils button').count() == 1)
+    verifier('bouton Exporter présent', pg.locator('.tb-impression-outils [data-lab-export-ouvrir]').count() == 1)
     verifier('résumé des filtres écrit (masqué à l\'écran)', 'Territoire : Nord' in pg.inner_text('.tb-impression-filtres') or 'Territoire : Nord' in pg.evaluate("() => document.querySelector('.tb-impression-filtres').textContent") and not pg.locator('.tb-impression-filtres').is_visible())
     pg.emulate_media(media='print')
     verifier('imprimé : filtres écrits visibles, bouton et barre masqués', pg.locator('.tb-impression-filtres').is_visible() and not pg.locator('.tb-impression-outils').is_visible() and not pg.locator('.tb-filtres').is_visible())
     pg.emulate_media(media='screen')
     with pg.context.expect_page() as np:
-        pg.click('.tb-impression-outils button')
+        pg.click('.tb-impression-outils [data-lab-export-ouvrir]'); pg.click('[data-lab-export-action=imprimer]')
     w = np.value; w.wait_for_load_state(); w.wait_for_timeout(500)
     verifier('version imprimable ouverte avec les blocs et les filtres', w.locator('.tb-kpi__valeur').count() == 4 and 'Territoire : Nord' in w.evaluate("() => document.querySelector('.tb-impression-filtres').textContent"))
     verifier('aucune erreur JavaScript', not erreurs)

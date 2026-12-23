@@ -629,6 +629,7 @@
     if (E.vue === "blocs") { apercuBloc(); }
     if (E.vue === "publication") {
       blocMode();
+      if (window.PageEditeur.placerAlerte) { window.PageEditeur.placerAlerte(document.querySelector("#vue"), E.config.page, function () { E.vue = "page"; afficher(); }); }
       var pg = $("#page-grist");
       if (pg) { pg.addEventListener("input", function () {
         var r = $("#lien-reserve"), v = pg.value.trim();

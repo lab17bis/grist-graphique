@@ -25,7 +25,7 @@ try:
       verif(val() != avant, "valeur change avec le filtre (%r -> %r)" % (avant.replace("\n", " "), val().replace("\n", " ")))
       pg.keyboard.press("Escape")
       with ctx.expect_page() as nv:
-          pg.click("text=Imprimer le tableau de bord")
+          pg.click(".tb-impression-outils [data-lab-export-ouvrir]"); pg.click("[data-lab-export-action=imprimer]")
       w = nv.value
       w.wait_for_function("()=>[...document.querySelectorAll('link')].filter(l=>/tableau\\.css/.test(l.href))[0].sheet", timeout=15000); w.wait_for_timeout(300)
       w.evaluate("window.print = function(){ window.__imprime = (window.__imprime||0)+1; }")

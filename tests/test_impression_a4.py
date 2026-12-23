@@ -49,7 +49,7 @@ with sync_playwright() as p:
     for fmt, attendu in (('a4', 'A4 portrait'), ('a4-paysage', 'A4 landscape'), (None, None)):
         pg = ouvrir(b, config('', fmt), 1300)
         with pg.context.expect_page() as np:
-            pg.click('.tb-impression-outils button')
+            pg.click('.tb-impression-outils [data-lab-export-ouvrir]'); pg.click('[data-lab-export-action=imprimer]')
         w = np.value; w.wait_for_load_state(); w.wait_for_timeout(1500)
         css = w.evaluate("() => Array.from(document.querySelectorAll('style')).map(s => s.textContent).join('\\n')")
         if attendu: verifier(f'page imposée : {attendu}', f'size:{attendu}' in css.replace(' ', '').replace('A4', 'A4 ').replace('A4 ', 'A4') or f'size:{attendu}' in css, css[-300:])

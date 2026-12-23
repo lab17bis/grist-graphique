@@ -89,6 +89,9 @@
 
 /* Impression : bouton, filtres écrits, tableaux complets sur plusieurs lignes */
 .tb-impression-outils { margin-bottom: 1rem; }
+.tb-ligne-titre { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 0 1.5rem; }
+.tb-ligne-titre .tb-titre { flex: 1 1 20rem; }
+.tb-ligne-titre .tb-impression-outils { margin: 0 0 1rem; }
 .tb-impression-filtres { display: none; }
 @media print {
   .tb-impression-outils { display: none !important; }
