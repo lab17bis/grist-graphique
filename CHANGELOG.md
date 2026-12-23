@@ -2,9 +2,9 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
-## Version 2, 2026-12-23
+## 2026-12-24
 
-- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Prêt pour une future version : quand le dépôt en annonce une, les propriétaires du document peuvent changer de version depuis l'éditeur, sans rien recopier. Rien ne s'affiche pour l'instant.
 - Satisfaction : une échelle de réponses devient des barres centrées, défavorables à gauche, favorables à droite.
 - Tranches et médiane : une colonne de nombres se répartit en tranches réglables, avec la médiane.
 - Carte par département : contours de l'IGN embarqués, valeurs en couleur et en tableau ; aucune adresse n'est envoyée.

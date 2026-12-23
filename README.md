@@ -17,7 +17,7 @@ Les graphiques intégrés à Grist offrent peu de types, peu de calculs et se r�
 
 Un graphique seul est un tableau de bord d'un seul bloc : un même outil couvre les deux usages.
 
-Démonstration avec des données fictives : <https://lab17bis.github.io/grist-graphique/v2/?demo>
+Démonstration avec des données fictives : <https://lab17bis.github.io/grist-graphique/v1/?demo>
 
 ## Ce que le widget sait faire
 
@@ -51,11 +51,11 @@ Démonstration avec des données fictives : <https://lab17bis.github.io/grist-gr
 ## Le brancher en 5 minutes
 
 1. **Partir du modèle** (recommandé) : téléchargez [`modele/modele-grist-graphique.grist`](modele/modele-grist-graphique.grist), puis importez-le dans Grist (*Ajouter › Importer un document*). Il contient une table d'exemple vide et les pages de l'éditeur et de la lecture. Vous pouvez aussi partir de votre propre document.
-2. **Ajouter l'éditeur** : ajoutez une vue *Personnalisée* (sur n'importe quelle table : ses réglages y seront enregistrés), avec l'adresse `https://lab17bis.github.io/grist-graphique/v2/editeur.html`, et accordez l'**accès complet**.
+2. **Ajouter l'éditeur** : ajoutez une vue *Personnalisée* (sur n'importe quelle table : ses réglages y seront enregistrés), avec l'adresse `https://lab17bis.github.io/grist-graphique/v1/editeur.html`, et accordez l'**accès complet**.
 3. **Composer** : cliquez sur *Proposer* pour partir d'une table, ou ajoutez vos blocs un à un. Chaque bloc ouvert montre son aperçu avec vos données. Cliquez sur *Enregistrer*.
-4. **Consulter dans Grist** : avec la même adresse, chaque vue Grist affiche soit l'éditeur, soit la page d'usage (onglet *Publication*, rubrique *Affichage de cette vue Grist*, puis *Enregistrer* en haut à droite de la vue Grist pour garder le choix) ; en page d'usage, le lien *Éditer le widget*, en bas de page, rouvre l'éditeur. La page de lecture `https://lab17bis.github.io/grist-graphique/v2/index.html` (accès complet) reste disponible : son bouton *Configurer* ouvre l'éditeur, et *Fermer l'éditeur* y ramène. Chaque personne voit les données selon ses droits.
+4. **Consulter dans Grist** : avec la même adresse, chaque vue Grist affiche soit l'éditeur, soit la page d'usage (onglet *Publication*, rubrique *Affichage de cette vue Grist*, puis *Enregistrer* en haut à droite de la vue Grist pour garder le choix) ; en page d'usage, le lien *Éditer le widget*, en bas de page, rouvre l'éditeur. La page de lecture `https://lab17bis.github.io/grist-graphique/v1/index.html` (accès complet) reste disponible : son bouton *Configurer* ouvre l'éditeur, et *Fermer l'éditeur* y ramène. Chaque personne voit les données selon ses droits.
 5. **Diffuser** (facultatif) : partagez le document en lecture publique. L'onglet *Publication* vérifie l'accès et donne le lien de la page :
-   `https://lab17bis.github.io/grist-graphique/v2/?grist=<lien du document>&table=<table des réglages>`
+   `https://lab17bis.github.io/grist-graphique/v1/?grist=<lien du document>&table=<table des réglages>`
 
 ## Le régler
 
@@ -103,7 +103,7 @@ Visiteur ──> page DSFR (ce dépôt, GitHub Pages)
 - **Page publique** : la page lit le document comme un visiteur anonyme. Toutes les lignes et colonnes lisibles des tables utilisées sont donc consultables par l'API, pas seulement les chiffres affichés. Pour ne diffuser que des chiffres agrégés, faites calculer le tableau de bord sur des **tables de synthèse** Grist et réservez la lecture publique à celles-ci avec les règles d'accès. L'onglet *Publication* indique ce qui est lisible.
 - Paramètres d'adresse : `?demo` pour la démonstration, `&tableau=<id>` pour ouvrir un tableau de bord précis, `&integre=1` pour masquer l'en-tête et le pied de page (intégration dans un autre site).
 
-## Formes de graphiques ajoutées en version 2
+## Autres formes de graphiques
 
 - **Satisfaction** : pour une échelle de réponses (de « pas du tout d'accord » à « tout à fait d'accord », ou de 1 à 5). Les réponses défavorables partent vers la gauche, les favorables vers la droite, les neutres au centre.
 - **Tranches** : pour une colonne de nombres (âge, montant, durée). Bornes proposées, modifiables ; la médiane est marquée.
@@ -130,11 +130,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-graphique/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-graphique/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
 
-### Passer de la version 1 à la version 2
+### Annoncer une nouvelle version
 
-Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
+Le fichier `versions.json`, à la racine du dépôt, permet d'annoncer une future version (`v2/`) aux documents en service. Tant que `proposer` vaut `false`, rien ne s'affiche. Une fois à `true`, les propriétaires d'un document voient un bandeau dans l'éditeur du widget : ils lisent les nouveautés, puis changent de version d'un clic, pour ce widget ou pour tous ceux du document. Seule l'adresse du widget change dans les vues ; les données, les tables, les réglages et les règles d'accès restent en place, et le retour en arrière est possible. Le format du fichier est décrit au début de `commun/migration.js`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-graphique/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 
