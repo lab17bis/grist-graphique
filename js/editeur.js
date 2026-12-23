@@ -171,9 +171,10 @@
     if (!valeurs.length) { return "<p class=\"fr-text--sm\">" + esc(lib) + " : aucune valeur dans la table.</p>"; }
     return "<fieldset class=\"fr-fieldset ed-cases\"><legend class=\"fr-fieldset__legend fr-fieldset__legend--regular fr-text--sm\">" + esc(lib) + aide(a) + "</legend><div class=\"ed-cases__liste\">" +
       valeurs.map(function (v) {
-        var i = id();
+        var i = id(), lib = v;
+        if (Array.isArray(v)) { lib = v[1]; v = v[0]; }
         return "<div class=\"fr-checkbox-group fr-checkbox-group--sm\"><input type=\"checkbox\" id=\"" + i + "\" data-cv=\"" + P(ch) + "\" data-v=\"" + esc(v) + "\"" + (sel.indexOf(v) >= 0 ? " checked" : "") + ">" +
-          "<label class=\"fr-label\" for=\"" + i + "\">" + esc(v) + "</label></div>";
+          "<label class=\"fr-label\" for=\"" + i + "\">" + esc(lib) + "</label></div>";
       }).join("") + "</div></fieldset>";
   }
   function liste(ch, titre, rendreItem, modele, ajout) {
@@ -185,6 +186,7 @@
         (i > 0 ? "<li><button type=\"button\" class=\"fr-btn fr-btn--tertiary\" data-l=\"" + P(ch) + "\" data-i=\"" + i + "\" data-a=\"monter\">Monter</button></li>" : "") +
         "<li><button type=\"button\" class=\"fr-btn fr-btn--tertiary\" data-l=\"" + P(ch) + "\" data-i=\"" + i + "\" data-a=\"supprimer\">Retirer</button></li></ul></div>";
     });
+    if (!ajout) { return h + "</div>"; }
     h += "<button type=\"button\" class=\"fr-btn fr-btn--sm fr-btn--secondary\" data-l=\"" + P(ch) + "\" data-a=\"ajouter\" data-modele=\"" + esc(JSON.stringify(modele)) + "\">" + esc(ajout) + "</button></div>";
     return h;
   }
@@ -307,6 +309,7 @@
         return "<div class=\"ed-forme\"><input type=\"radio\" name=\"forme-" + esc(b.id) + "\" id=\"" + i + "\" data-c=\"" + P(ch.concat(["forme"])) + "\" data-r=\"1\" value=\"" + f[0] + "\"" + (forme === f[0] ? " checked" : "") + "><label for=\"" + i + "\"><span class=\"ed-forme__icone ed-forme--" + f[0] + "\" aria-hidden=\"true\"></span>" + esc(f[1]) + "</label></div>";
       }).join("") + "</div>";
     var parts = ["secteurs", "anneau", "entonnoir", "treemap"].indexOf(forme) >= 0;
+    if (["satisfaction", "tranches", "departements"].indexOf(forme) >= 0) { return h + formAjouts(ch, b, forme); }
     if (forme === "nuage") {
       h += "<h4 class=\"fr-h6 ed-titre\">Points</h4>";
       h += colonne(ch.concat(["nuage", "x"]), "Axe horizontal (nombre)", b.table, { familles: ["nombre"], vide: "— Choisir —" });
@@ -342,6 +345,14 @@
       h += caseC(ch.concat(["pourcentage"]), "Afficher en pourcentage du total");
       h += texte(ch.concat(["objectif"]), "Ligne d'objectif (facultatif)", { nombre: true });
     }
+    if (["barres", "lignes", "aires", "combine"].indexOf(forme) >= 0 && b.axe && familleCol(b.table, b.axe.colonne) === "date" && ["mois-annee", "jour-semaine"].indexOf(b.axe.pas) < 0) {
+      var nR = (b.reperes || []).length;
+      h += "<h4 class=\"fr-h6 ed-titre\">Repères datés</h4><p class=\"fr-text--sm\">Une ligne pour un événement, une bande pour une période. Quatre au plus, pour que la courbe reste lisible.</p>" +
+        liste(ch.concat(["reperes"]), "", function (c2) {
+          return texte(c2.concat(["libelle"]), "Texte du repère", { placeholder: "Ouverture du service" }) +
+            "<div class=\"ed-deux\">" + texte(c2.concat(["date"]), "Date", { type: "date" }) + texte(c2.concat(["fin"]), "Fin (pour une période)", { type: "date" }) + "</div>";
+        }, { libelle: "" }, nR < 4 ? "Ajouter un repère" : null);
+    }
     if (forme === "lignes" || forme === "aires" || forme === "combine") { h += caseC(ch.concat(["lisse"]), "Courbes lissées"); }
     if (parts) { h += caseC(ch.concat(["pourcentage"]), "Étiquettes en pourcentage"); }
     if (forme !== "jauge") {
@@ -356,6 +367,46 @@
     if (["barres", "barres-h"].indexOf(forme) >= 0) { h += caseC(ch.concat(["couleurParCategorie"]), "Une couleur par barre"); }
     h += choix(ch.concat(["motifs"]), "Motifs sur les couleurs", [["", "Automatique (au-delà de 4 couleurs)"], ["true", "Toujours"], ["false", "Jamais"]], { aide: "Aident à distinguer les valeurs sans la couleur (accessibilité, impression en noir et blanc)." });
     h += texte(ch.concat(["hauteur"]), "Hauteur (pixels)", { nombre: true, placeholder: "320" });
+    h += texte(ch.concat(["source"]), "Source affichée sous le graphique", { placeholder: "Par exemple : base des demandes, extraction automatique" });
+    return h;
+  }
+
+  // Réglages des formes de formes.js.
+  function formAjouts(ch, b, forme) {
+    var F = window.FormesLab, cols = colonnesDe(b.table), h = "<h4 class=\"fr-h6 ed-titre\">Ce qui est montré</h4>";
+    if (forme === "satisfaction") {
+      var q = Object.keys(cols).filter(function (c) { return cols[c].choix && cols[c].choix.length > 1 || cols[c].type === "Int"; });
+      h += choix(ch.concat(["lignesSelon"]), "Une barre par", [["questions", "Question (une colonne par question)"], ["categorie", "Valeur d'une colonne (une seule question)"]], { defaut: "questions" });
+      if (b.lignesSelon === "categorie") {
+        h += colonne(ch.concat(["series", "colonne"]), "Colonne des réponses", b.table, { familles: ["texte", "nombre"], vide: "— Choisir —" });
+        h += axeChamps(ch, b, "Une barre par valeur de");
+      } else {
+        if (!b.questions && q.length) { var g = window.Modeles.questionsDe(cols); if (g.length) { ecrire(ch.concat(["questions"]), g); } }
+        h += q.length ? cocheValeurs(ch.concat(["questions"]), "Questions à comparer", q.map(function (c) { return [c, cols[c].libelle || c]; }), "Elles doivent partager la même échelle de réponses.") : "<p class=\"fr-text--sm\">Aucune colonne de choix dans cette table.</p>";
+      }
+      var rep = b.lignesSelon === "categorie" ? (b.series || {}).colonne : (b.questions || [])[0];
+      if (rep) {
+        var ordre = F.ordrePropose((cols[rep] || {}).choix || valeursDe(b.table, rep));
+        h += texte(ch.concat(["ordreReponses"]), "Ordre des réponses, de la plus négative à la plus positive", { multiligne: true, lignes: Math.max(3, ordre.length), placeholder: ordre.join("\n"), aide: "Ordre proposé : " + ordre.join(", ") + ". Pour le corriger, écrivez une réponse par ligne. Une réponse absente de la liste n'est pas comptée." });
+      }
+      h += "<h4 class=\"fr-h6 ed-titre\">Présentation</h4>" + choix(ch.concat(["triSatisfaction"]), "Ordre des barres", [["", "Ordre de la table"], ["favorable", "Les plus favorables d'abord"]]);
+      h += texte(ch.concat(["libelles"]), "Libellés courts (facultatif)", { multiligne: true, lignes: 3, aide: "Une ligne par libellé : libellé de la table = libellé affiché." });
+    } else if (forme === "tranches") {
+      h += colonne(ch.concat(["axe", "colonne"]), "Nombre à répartir", b.table, { familles: ["nombre"], vide: "— Choisir —", aide: "Un délai, un âge, un montant…" });
+      var col = (b.axe || {}).colonne, prop = col && E.donnees[b.table] ? C.proposerBornes(F.valeursTriees(C.filtrer(E.donnees[b.table].lignes, b.filtres, E.donnees[b.table].colonnes, {}), col)).join(" ; ") : "";
+      if (col) {
+        h += texte(ch.concat(["bornes"]), "Début de chaque tranche", { placeholder: prop, aide: (prop ? "Proposé : " + prop + ". " : "") + "Séparez les nombres par un point-virgule. La dernière tranche reste ouverte." });
+        h += texte(ch.concat(["seuilTranche"]), "Signaler en rouge à partir de (facultatif)", { nombre: true });
+        h += texte(ch.concat(["format", "unite"]), "Unité", { placeholder: "jours, €…" });
+      }
+      h += "<h4 class=\"fr-h6 ed-titre\">Présentation</h4>" + choix(ch.concat(["palette"]), "Couleurs", T.PALETTES_LIBELLES, { defaut: "dsfr" });
+    } else {
+      h += colonne(ch.concat(["axe", "colonne"]), "Colonne du département", b.table, { familles: ["texte", "nombre"], vide: "— Choisir —", aide: "Un nom (Marne), un numéro (51) ou un code postal. Pour situer des lieux précis, utilisez grist-carte." });
+      h += mesure(ch.concat(["mesures", 0]), b.table) + formatChamps(ch);
+      h += "<h4 class=\"fr-h6 ed-titre\">Présentation</h4>" + choix(ch.concat(["zone"]), "Territoire affiché", [["", "Automatique (la région, si tout y est)"], ["France", "France entière"]].concat(F.REGIONS.map(function (r) { return [r, r]; })));
+      h += caseInverse(ch.concat(["etiquettes"]), "Écrire les valeurs sur la carte", "Pour vingt départements au plus.");
+    }
+    h += texte(ch.concat(["hauteur"]), "Hauteur (pixels)", { nombre: true, placeholder: "automatique" });
     h += texte(ch.concat(["source"]), "Source affichée sous le graphique", { placeholder: "Par exemple : base des demandes, extraction automatique" });
     return h;
   }
@@ -446,7 +497,8 @@
 
   function vueBlocs() {
     var t = tb();
-    var h = "<div class=\"ed-panneau\"><div class=\"ed-tableaux\">";
+    var premiers = E.neuf || !t.blocs.length ? vueModeles(t) : "";
+    var h = premiers + "<div class=\"ed-panneau\"><div class=\"ed-tableaux\">";
     h += "<div class=\"fr-select-group\"><label class=\"fr-label\" for=\"choix-tableau\">Tableau de bord</label><select class=\"fr-select\" id=\"choix-tableau\">" +
       E.config.tableaux.map(function (x, i) { return "<option value=\"" + i + "\"" + (i === E.it ? " selected" : "") + ">" + esc(x.titre || x.id) + "</option>"; }).join("") + "</select></div>";
     h += "<ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\"><li><button type=\"button\" class=\"fr-btn fr-btn--secondary\" data-action=\"nouveau-tableau\">Nouveau tableau de bord</button></li>" +
@@ -465,6 +517,7 @@
       "<p class=\"fr-hint-text fr-mb-2w\">Masquer un bouton ne protège pas les données : la page publique lit le document comme un visiteur anonyme (voir l'onglet Publication). Le tableau « Voir les données » sous chaque graphique reste affiché, pour l'accessibilité.</p></div>";
     h += "</div>";
 
+    if (!premiers) { h += vueModeles(t); }
     h += "<div class=\"ed-panneau ed-ajout\"><p class=\"fr-text--bold fr-mb-1w\">Ajouter un bloc</p><ul class=\"fr-btns-group fr-btns-group--inline fr-btns-group--sm\">" +
       ["indicateur", "valeur", "graphique", "tableau", "texte"].map(function (k) { return "<li><button type=\"button\" class=\"fr-btn fr-btn--secondary\" data-action=\"ajouter-bloc\" data-type=\"" + k + "\">" + TYPES[k] + "</button></li>"; }).join("") + "</ul>" +
       "<details class=\"ed-proposer\"" + (t.blocs.length ? "" : " open") + "><summary class=\"fr-text--sm\">Proposer automatiquement des blocs à partir d'une table</summary>" +
@@ -492,6 +545,39 @@
       h += "</section>";
     });
     return h;
+  }
+
+  // Tableaux de bord prêts, quand le document contient des tables connues (js/modeles.js).
+  var DESSINS = {
+    barres: "<rect x='2' y='22' width='12' height='18'/><rect x='18' y='10' width='12' height='30'/><rect x='34' y='16' width='12' height='24'/><rect x='50' y='4' width='12' height='36'/>",
+    "barres-h": "<rect x='2' y='2' width='60' height='8'/><rect x='2' y='14' width='42' height='8'/><rect x='2' y='26' width='26' height='8'/>",
+    lignes: "<path class='trait' d='M2 36L16 28L30 30L46 14L62 6'/>",
+    anneau: "<circle class='trait' cx='32' cy='21' r='15'/>",
+    satisfaction: "<rect x='14' y='2' width='48' height='8'/><rect x='6' y='14' width='46' height='8'/><rect x='10' y='26' width='50' height='8'/><path class='axe' d='M24 0V40'/>"
+  };
+  function vueModeles(t) {
+    var l = window.Modeles ? window.Modeles.lister(E.schema) : [];
+    if (!l.length) { return ""; }
+    var ouvert = E.neuf || !t.blocs.length;
+    return "<div class=\"ed-panneau\"><details class=\"ed-proposer\"" + (ouvert ? " open" : "") + "><summary class=\"fr-text--bold\">Commencer avec un tableau de bord prêt</summary>" +
+      "<p class=\"fr-text--sm fr-mb-2w\">Ce document contient des tables connues. Choisissez un modèle : il se règle ensuite comme les autres. " + (ouvert ? "" : "Il s'ajoute à vos tableaux de bord, sans les modifier.") + "</p><ul class=\"ed-modeles\">" +
+      l.map(function (m, i) {
+        return "<li class=\"ed-modele\"><div class=\"ed-modele__haut\"><svg class=\"ed-modele__dessin\" viewBox=\"0 0 64 42\" width=\"64\" height=\"42\" aria-hidden=\"true\" focusable=\"false\">" + DESSINS[m.dessin] + "</svg><p class=\"fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon\">Tables trouvées</p></div>" +
+          "<h3 class=\"fr-h6 fr-mb-1v\">" + esc(m.titre) + "</h3><p class=\"fr-text--xs ed-gris fr-mb-1w\">" + (m.tables.length > 1 ? "Tables " : "Table ") + esc(m.tables.join(", ")) + " · " + m.blocs.length + " blocs</p><p class=\"fr-text--sm\">" + esc(m.texte) + "</p>" +
+          "<button type=\"button\" class=\"fr-btn fr-btn--sm\" data-action=\"modele\" data-id=\"" + esc(m.id) + "\" aria-label=\"Utiliser le modèle " + esc(m.titre) + "\">Utiliser ce modèle</button></li>";
+      }).join("") + "</ul></details></div>";
+  }
+  function utiliserModele(idM) {
+    var m = window.Modeles.lister(E.schema).filter(function (x) { return x.id === idM; })[0];
+    if (!m) { return; }
+    var neuf = { id: nouvelId("t"), titre: m.titre, moisDebut: tb().moisDebut || 1, filtres: m.filtres.map(function (f) { return Object.assign({ id: nouvelId("f") }, f); }), blocs: m.blocs.map(function (b) { return Object.assign({ id: nouvelId() }, b); }) };
+    // Sur un document neuf, le modèle remplace la proposition de départ, jamais un tableau de bord enregistré.
+    if (E.neuf || !tb().blocs.length) { E.config.tableaux[E.it] = neuf; } else { E.config.tableaux.push(neuf); E.it = E.config.tableaux.length - 1; }
+    E.neuf = false; E.ouvert = null;
+    charger(m.tables).then(function () {
+      modifie(true); afficher();
+      message("success", "« " + m.titre + " » : " + m.blocs.length + " blocs prêts. Regardez l'aperçu, ajustez, puis enregistrez.");
+    });
   }
 
   function tablesDuTableau() { return T.tablesUtilisees(tb()); }
@@ -720,7 +806,7 @@
       if (!E.colConfig) { actions.push(["AddColumn", E.hote, D.NOM_COLONNE_CONFIG, { type: "Text", label: D.NOM_COLONNE_CONFIG }]); }
       actions.push(["ModifyColumn", E.hote, D.NOM_COLONNE_CONFIG, { description: JSON.stringify(E.config) }]);
       await grist.docApi.applyUserActions(actions);
-      E.colConfig = true;
+      E.colConfig = true; E.neuf = false;
       modifie(false);
       message("success", "Réglages enregistrés.");
     } catch (e) {
@@ -744,6 +830,8 @@
     if (b.axe && b.axe.colonne && !cols[b.axe.colonne]) { delete b.axe; }
     if (b.series && b.series.colonne && !cols[b.series.colonne]) { delete b.series; }
     (b.mesures || []).forEach(function (m) { if (m.colonne && !cols[m.colonne]) { delete m.colonne; } });
+    if (b.questions) { b.questions = b.questions.filter(function (c) { return cols[c]; }); if (!b.questions.length) { delete b.questions; delete b.ordreReponses; } }
+    if (!b.axe) { delete b.bornes; delete b.seuilTranche; }
     if (b.filtres) { b.filtres = b.filtres.filter(function (f) { return !f.colonne || cols[f.colonne]; }); }
   }
 
@@ -829,6 +917,7 @@
           afficher();
         });
         return;
+      case "modele": utiliserModele(b.getAttribute("data-id")); return;
       case "verifier": verifier(); return;
       case "copier":
         var champ = document.getElementById(b.getAttribute("data-cible"));
@@ -862,7 +951,7 @@
     if (c && !c.tableaux) { c = { page: c.page || {}, tableaux: [c] }; }
     if (!c || !c.tableaux || !c.tableaux.length) {
       c = { version: 1, page: { marque: "République\nfrançaise", titre: "", sousTitre: "", boutons: [], pied: { accessibilite: "non conforme" } }, tableaux: [{ id: nouvelId("t"), titre: "Tableau de bord", moisDebut: 1, filtres: [], blocs: [] }] };
-      E.config = c;
+      E.config = c; E.neuf = true;
       var hoteCols = Object.keys(colonnesDe(E.hote));
       if (hoteCols.length) {
         await charger([E.hote]);

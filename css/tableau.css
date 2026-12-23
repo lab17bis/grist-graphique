@@ -34,6 +34,20 @@
 .tb-outils .fr-btn { padding-left: 0.5rem; padding-right: 0.5rem; }
 .tb-bloc__corps { flex: 1 1 auto; min-height: 0; }
 .tb-graphique { width: 100%; }
+.tb-lecture { margin: 0.5rem 0 0; color: var(--text-default-grey); }
+.tb-territoire { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-start; }
+.tb-territoire .tb-graphique { flex: 3 1 20rem; width: auto; min-width: 0; }
+.tb-territoire__cote { flex: 2 1 15rem; min-width: 0; }
+.tb-territoire__table { margin-bottom: 0.5rem; }
+.tb-territoire__table table { display: table; width: 100%; }
+.tb-territoire__table td, .tb-territoire__table th { padding: 0.5rem 0.75rem; }
+.tb-nombre { text-align: right !important; }
+.tb-territoire__table [aria-pressed="true"] { font-weight: 700; }
+.tb-classes { list-style: none; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+.tb-classes li { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0; }
+.tb-classe { stroke: var(--border-plain-grey); stroke-width: 1; }
+.tb-classe--0 { fill: #ececfe; } .tb-classe--1 { fill: #cacafb; } .tb-classe--2 { fill: #8686f5; } .tb-classe--3 { fill: #000091; }
+[data-fr-theme="dark"] .tb-classe--0 { fill: #2a2a4f; } [data-fr-theme="dark"] .tb-classe--1 { fill: #45457f; } [data-fr-theme="dark"] .tb-classe--2 { fill: #5c5cb8; } [data-fr-theme="dark"] .tb-classe--3 { fill: #8585f6; }
 .tb-cliquable { cursor: pointer; }
 .tb-source { margin: 0.5rem 0 0; color: var(--text-mention-grey); }
 .tb-donnees summary { cursor: pointer; color: var(--text-action-high-blue-france); margin-top: 0.5rem; }

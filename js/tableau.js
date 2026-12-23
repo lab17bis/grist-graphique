@@ -32,13 +32,13 @@
     ["combine", "Barres et courbe combinées"], ["secteurs", "Secteurs (camembert)"], ["anneau", "Anneau"],
     ["entonnoir", "Entonnoir"], ["treemap", "Carte proportionnelle (treemap)"], ["radar", "Radar"],
     ["carte-chaleur", "Carte de chaleur"], ["nuage", "Nuage de points"], ["jauge", "Jauge"]
-  ];
+  ].concat(global.FormesLab ? global.FormesLab.AJOUTS : []);
 
   var POLICE = "Marianne, arial, sans-serif";
   var GRIS = "#3a3a3a", GRIS_CLAIR = "#666666", TRAIT = "#dddddd";
   // Thème sombre : les couleurs sont choisies pour un fond blanc ; à l'affichage, les gris sont inversés et une teinte
   // trop foncée est éclaircie jusqu'à 3:1 sur le fond sombre. Les réglages enregistrés ne changent pas.
-  var SOMBRE = { "#3a3a3a": "#cecece", "#666666": "#a8a8a8", "#dddddd": "#3a3a3a", "#eeeeee": "#343434", "#161616": "#ffffff", "#f5f5fe": "#21213f", "#000091": "#8585f6", "#fff": "#1e1e1e", "#ffffff": "#1e1e1e", "rgba(255,255,255,0.88)": "rgba(30,30,30,0.88)" };
+  var SOMBRE = { "#3a3a3a": "#cecece", "#666666": "#a8a8a8", "#dddddd": "#3a3a3a", "#eeeeee": "#343434", "#161616": "#ffffff", "#f5f5fe": "#21213f", "#000091": "#8585f6", "#c9191e": "#ff7a76", "#f0a890": "#a3574a", "#e0705f": "#d9695b", "#d6d6d6": "#5a5a5a", "#8bb4f2": "#4a5fb0", "#ececfe": "#2a2a4f", "#cacafb": "#45457f", "#8686f5": "#5c5cb8", "#f6f6f6": "#2a2a2a", "#fff": "#1e1e1e", "#ffffff": "#1e1e1e", "rgba(255,255,255,0.88)": "rgba(30,30,30,0.88)" };
   function estSombre() { return document.documentElement.getAttribute("data-fr-theme") === "dark"; }
   function versSombre(c) {
     var fixe = SOMBRE[c.toLowerCase()];
@@ -270,6 +270,7 @@
     // Marge en haut de l'axe : les valeurs affichées au-dessus des plus grandes barres ne sont pas coupées.
     if (b.etiquettes && !b.empile) { valAxes.forEach(function (a) { a.boundaryGap = [0, "12%"]; }); }
     if (b.etiquettes && o.grid.top < 28) { o.grid.top = 28; }
+    if (!horizontal && !catAxe.boundaryGap && catAxe.axisLabel.rotate) { o.grid.left = 32; }
     o.xAxis = horizontal ? valAxes : catAxe;
     o.yAxis = horizontal ? catAxe : valAxes;
     o.tooltip.trigger = "axis";
@@ -453,6 +454,11 @@
   // Calcule le contenu d'un bloc graphique : option ECharts et table des données (accessibilité, export).
   function calculerGraphique(b, lignes, t, ctx) {
     var forme = b.forme || "barres";
+    if (["satisfaction", "tranches", "departements"].indexOf(forme) >= 0) {
+      var x = global.FormesLab[forme](b, lignes, t, { base: base, renommeur: renommeur, axeLibelle: axeLibelle, fmt: fmt, libCol: libCol, esc: esc, PALETTES: PALETTES, POLICE: POLICE, ctx: ctx, toutes: ctx.toutes });
+      if (x.option && !x.sansMotifs) { motifsAuto(b, x.option); }
+      return x;
+    }
     if (forme === "nuage") {
       var n = optionNuage(b, lignes, t);
       return { option: motifsAuto(b, n.option), entetes: [libCol(t, (b.nuage || {}).couleur) || "Groupe", libCol(t, (b.nuage || {}).libelle) || "Libellé", libCol(t, (b.nuage || {}).x), libCol(t, (b.nuage || {}).y), libCol(t, (b.nuage || {}).taille) || "Taille"], lignes: n.donnees };
@@ -472,6 +478,7 @@
     var g = C.grouper(lignes, opts, t.colonnes, ctx);
     var option = motifsAuto(b, parts ? optionParts(b, g, t) : forme === "radar" ? optionRadar(b, g, t) : forme === "carte-chaleur" && g.series.length ? optionChaleur(b, g) : optionCategories(b, g, t));
     var f = fmt(b);
+    var mention = !parts && forme !== "radar" && forme !== "carte-chaleur" && global.FormesLab && b.axe && t.colonnes[b.axe.colonne] && C.famille(t.colonnes[b.axe.colonne].type) === "date" ? global.FormesLab.poserReperes(option, b, g, opts.axe) : "";
     if (parts && b.pourcentage) {
       // Même information que le graphique : l'effectif et sa part du total, avec les décimales du réglage.
       var fe = Object.assign({}, b.format || {}), fp = { unite: "%", decimales: fe.decimales === undefined ? 0 : fe.decimales };
@@ -485,7 +492,7 @@
       };
     }
     return {
-      option: option, groupes: g,
+      option: option, groupes: g, note: mention,
       entetes: [libCol(t, (b.axe || {}).colonne) || ""].concat(g.series.map(function (s) { return s.nom || "Valeur"; })),
       lignes: g.categories.map(function (c, i) { return [c.libelle].concat(g.series.map(function (s) { return C.format(s.valeurs[i], f); })); }),
       brutes: g.categories.map(function (c, i) { return [c.libelle].concat(g.series.map(function (s) { return s.valeurs[i] === null || s.valeurs[i] === undefined ? "" : Math.round(s.valeurs[i] * 1000) / 1000; })); })
@@ -980,27 +987,47 @@
     else if (b.type === "tableau") { res = tableau(corps, b, lignes, t, ctx); }
     else {
       if (!lignes.length) { corps.innerHTML = "<p class=\"fr-text--sm tb-note\">Aucune donnée pour cette sélection.</p>"; return {}; }
+      if (b.forme === "departements" && !global.FormesLab.contoursPrets()) {
+        // Contours lus une seule fois, à la première carte ; le bloc est ensuite dessiné à la même place.
+        corps.innerHTML = "<p class=\"fr-text--sm tb-note\">Chargement de la carte…</p>";
+        global.FormesLab.chargerContours().then(function () {
+          if (!carte.isConnected) { return; }
+          var tardif = rendreBloc(carte, b, donnees, opts);
+          if (opts.surTardif) { opts.surTardif(tardif); }
+        }, function () { corps.innerHTML = "<p class=\"fr-text--sm tb-note\">La carte n'a pas pu être chargée. Actualisez la page.</p>"; });
+        return {};
+      }
+      ctx.toutes = toutes;
       var g = calculerGraphique(b, lignes, t, ctx);
+      if (g.manque) { corps.innerHTML = "<p class=\"fr-text--sm tb-note\">" + esc(g.manque) + "</p>"; return {}; }
       var zone = el("div", "tb-graphique");
-      zone.style.height = (Number(b.hauteur) || 320) + "px";
+      zone.style.height = (Number(b.hauteur) || g.hauteur || 320) + "px";
       zone.setAttribute("role", "img");
       zone.setAttribute("aria-label", (b.titre ? b.titre + ". " : "") + "Graphique ; les données sont disponibles dans le tableau qui suit.");
-      corps.appendChild(zone);
+      if (g.cote) { corps.appendChild(avecTableau(zone, g, opts.surClic, b, ctx, t, opts.etat)); } else { corps.appendChild(zone); }
       var ch = global.echarts ? global.echarts.init(zone, null, { renderer: "svg", locale: "FR" }) : null;
       if (ch) {
         if (["secteurs", "anneau"].indexOf(b.forme) >= 0) {
           ch.__adapter = function () { return adapterParts(g.option, b, ch.getWidth()); };
           poser(ch, ch.__adapter());
+        } else if (g.etroit) {
+          ch.__adapter = function () {
+            var large = ch.getWidth(), h = Number(b.hauteur) || (large < 520 ? g.hauteurEtroite : g.hauteur);
+            if (parseInt(zone.style.height, 10) !== h) { zone.style.height = h + "px"; ch.resize(); }
+            return g.etroit(large);
+          };
+          poser(ch, ch.__adapter());
         } else { poser(ch, g.option); }
-        if (opts.surClic && b.axe && b.axe.colonne && ["nuage", "jauge", "carte-chaleur"].indexOf(b.forme) < 0) {
+        if (opts.surClic && b.axe && b.axe.colonne && ["nuage", "jauge", "carte-chaleur", "satisfaction"].indexOf(b.forme) < 0) {
           ch.on("click", function (p) {
             var cats = (g.groupes && g.groupes.categories) || [];
-            var cat = cats.find(function (c) { return c.libelle === p.name; }) || cats[p.dataIndex];
-            if (cat && cat.cle !== "__autres") { opts.surClic({ axe: Object.assign({ moisDebut: ctx.moisDebut }, b.axe), cle: cat.cle, libelle: cat.libelle, colonne: b.axe.colonne, nomColonne: libCol(t, b.axe.colonne) }); }
+            var cat = cats.find(function (c) { return c.libelle === p.name; }) || (g.sansCategorieParIndice ? null : cats[p.dataIndex]);
+            if (cat && cat.cle !== "__autres") { opts.surClic({ axe: g.axeClic || Object.assign({ moisDebut: ctx.moisDebut }, b.axe), cle: cat.cle, libelle: cat.libelle, colonne: b.axe.colonne, nomColonne: libCol(t, b.axe.colonne) }); }
           });
           zone.classList.add("tb-cliquable");
         }
       }
+      if (g.note) { corps.appendChild(el("p", "fr-text--sm tb-lecture", esc(g.note))); }
       res = { graphique: ch, entetes: g.entetes, lignes: g.lignes, brutes: g.brutes };
     }
     if (b.source) { carte.appendChild(el("p", "tb-source fr-text--xs", "Source : " + esc(b.source))); }
@@ -1012,6 +1039,23 @@
     }
     menuExport(tete, carte, b, res, opts);
     return res || {};
+  }
+
+  // Carte à gauche, légende et tableau à droite : les mêmes chiffres se lisent sans la couleur, et filtrent au clavier.
+  function avecTableau(zone, g, surClic, b, ctx, t, etat) {
+    var MAX = g.cote.lignes.length === 9 ? 9 : 8, d = el("div", "tb-territoire"), c = g.cote, choisis = {};
+    ((etat || {}).croises || []).forEach(function (f) { if (f.colonne === b.axe.colonne) { choisis[f.cle] = true; } });
+    d.appendChild(zone);
+    var cote = el("div", "tb-territoire__cote", "<ul class=\"tb-classes\" aria-label=\"Légende\">" + c.legende.map(function (x) { return "<li><svg width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><rect class=\"tb-classe tb-classe--" + x.rang + "\" width=\"16\" height=\"16\"/></svg>" + esc(x.lib) + "</li>"; }).join("") + "</ul>" +
+      "<div class=\"fr-table fr-table--no-caption tb-territoire__table\"><table><caption>" + esc(b.titre || "Valeurs par département") + "</caption><thead><tr><th scope=\"col\">" + esc(c.entetes[0]) + "</th><th scope=\"col\" class=\"tb-nombre\">" + esc(c.entetes[1]) + "</th></tr></thead><tbody>" +
+      c.lignes.slice(0, MAX).map(function (l) { return "<tr><td>" + (surClic ? "<button type=\"button\" class=\"fr-link fr-link--sm\" data-cle=\"" + esc(l.cle) + "\" aria-pressed=\"" + !!choisis[l.cle] + "\" title=\"Filtrer le tableau de bord sur " + esc(l.nom) + "\">" + esc(l.nom) + "</button>" : esc(l.nom)) + "</td><td class=\"tb-nombre\">" + esc(l.texte) + "</td></tr>"; }).join("") + "</tbody></table></div>" +
+      (c.lignes.length > MAX ? "<p class=\"fr-text--xs tb-note\">Et " + (c.lignes.length - MAX) + " autres, dans « Voir les données ».</p>" : ""));
+    cote.addEventListener("click", function (ev) {
+      var x = ev.target.closest("[data-cle]"), l = x && c.lignes.filter(function (y) { return y.cle === x.getAttribute("data-cle"); })[0];
+      if (l) { surClic({ axe: g.axeClic, cle: l.cle, libelle: l.nom, colonne: b.axe.colonne, nomColonne: libCol(t, b.axe.colonne) }); }
+    });
+    d.appendChild(cote);
+    return d;
   }
 
   /* ---------- Tableau de bord ---------- */
@@ -1273,7 +1317,7 @@
         col.appendChild(carte);
         grille.appendChild(col);
         try {
-          var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, exports: opts.exports === false ? false : tb.exports });
+          var r = rendreBloc(carte, b, donnees, { etat: etat, moisDebut: tb.moisDebut, maintenant: opts.maintenant, titreNiveau: n + 1, surClic: opts.interactif === false ? null : surClic, surTardif: function (x) { var y = rendus.filter(function (z) { return z.carte === carte; })[0]; if (y) { y.r = x; } if (x.graphique) { graphiques.push(x.graphique); } }, exports: opts.exports === false ? false : tb.exports });
           rendus.push({ b: b, carte: carte, r: r });
           if (r.graphique) { graphiques.push(r.graphique); }
           var code = carte.classList.contains("tb-bloc--statut-rouge") ? "rouge" : carte.classList.contains("tb-bloc--statut-orange") ? "orange" : "";

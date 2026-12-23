@@ -2,6 +2,16 @@
 
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
+## Version 2, 2026-12-23
+
+- Version 2 : une nouvelle adresse, `v2/`. La version 1 reste en service, inchangée. Pour changer, remplacez `v1` par `v2` dans l'adresse du widget ; tables et réglages sont repris tels quels.
+- Satisfaction : une échelle de réponses devient des barres centrées, défavorables à gauche, favorables à droite.
+- Tranches et médiane : une colonne de nombres se répartit en tranches réglables, avec la médiane.
+- Carte par département : contours de l'IGN embarqués, valeurs en couleur et en tableau ; aucune adresse n'est envoyée.
+- Repères : une date ou une période annotée sur une courbe, une cible sur des barres.
+- Tableaux de bord prêts à l'emploi : projets, réunions, budget, consultations, management, enquêtes. Le widget propose seulement ceux dont les tables existent.
+- Bandeau de chiffres harmonisé dans tous les widgets : même présentation, mêmes repères au téléphone et en thème sombre.
+
 ## 2026-12-23
 
 - Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
