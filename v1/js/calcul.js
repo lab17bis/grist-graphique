@@ -249,7 +249,72 @@
   /* ---------- Regroupements ---------- */
 
   // Clés de regroupement d'une ligne selon un axe ({colonne, pas, moisDebut}).
+  // Départements : numéro et nom. La colonne peut contenir « 51 », « Marne », « 51 - Marne », « Marne (51) » ou un code postal.
+  var DEPARTEMENTS = { "01": "Ain", "02": "Aisne", "03": "Allier", "04": "Alpes-de-Haute-Provence", "05": "Hautes-Alpes", "06": "Alpes-Maritimes", "07": "Ardèche", "08": "Ardennes", "09": "Ariège", "10": "Aube", "11": "Aude", "12": "Aveyron", "13": "Bouches-du-Rhône", "14": "Calvados", "15": "Cantal", "16": "Charente", "17": "Charente-Maritime", "18": "Cher", "19": "Corrèze", "21": "Côte-d'Or", "22": "Côtes-d'Armor", "23": "Creuse", "24": "Dordogne", "25": "Doubs", "26": "Drôme", "27": "Eure", "28": "Eure-et-Loir", "29": "Finistère", "2A": "Corse-du-Sud", "2B": "Haute-Corse", "30": "Gard", "31": "Haute-Garonne", "32": "Gers", "33": "Gironde", "34": "Hérault", "35": "Ille-et-Vilaine", "36": "Indre", "37": "Indre-et-Loire", "38": "Isère", "39": "Jura", "40": "Landes", "41": "Loir-et-Cher", "42": "Loire", "43": "Haute-Loire", "44": "Loire-Atlantique", "45": "Loiret", "46": "Lot", "47": "Lot-et-Garonne", "48": "Lozère", "49": "Maine-et-Loire", "50": "Manche", "51": "Marne", "52": "Haute-Marne", "53": "Mayenne", "54": "Meurthe-et-Moselle", "55": "Meuse", "56": "Morbihan", "57": "Moselle", "58": "Nièvre", "59": "Nord", "60": "Oise", "61": "Orne", "62": "Pas-de-Calais", "63": "Puy-de-Dôme", "64": "Pyrénées-Atlantiques", "65": "Hautes-Pyrénées", "66": "Pyrénées-Orientales", "67": "Bas-Rhin", "68": "Haut-Rhin", "69": "Rhône", "70": "Haute-Saône", "71": "Saône-et-Loire", "72": "Sarthe", "73": "Savoie", "74": "Haute-Savoie", "75": "Paris", "76": "Seine-Maritime", "77": "Seine-et-Marne", "78": "Yvelines", "79": "Deux-Sèvres", "80": "Somme", "81": "Tarn", "82": "Tarn-et-Garonne", "83": "Var", "84": "Vaucluse", "85": "Vendée", "86": "Vienne", "87": "Haute-Vienne", "88": "Vosges", "89": "Yonne", "90": "Territoire de Belfort", "91": "Essonne", "92": "Hauts-de-Seine", "93": "Seine-Saint-Denis", "94": "Val-de-Marne", "95": "Val-d'Oise", "971": "Guadeloupe", "972": "Martinique", "973": "Guyane", "974": "La Réunion", "976": "Mayotte" };
+  var depParNom = null;
+  function cleNom(s) { return norm(s).replace(/[^a-z0-9]+/g, " ").trim(); }
+  function departement(v) {
+    var s = texteDe(v).trim();
+    if (!s) { return null; }
+    if (!depParNom) { depParNom = {}; Object.keys(DEPARTEMENTS).forEach(function (c) { depParNom[cleNom(DEPARTEMENTS[c])] = c; }); }
+    var n = cleNom(s).replace(/^(departement )?(de la |de l |du |des |de |d )/, "");
+    var code = depParNom[cleNom(s)] || depParNom[n];
+    if (code) { return code; }
+    var m = /^(\d{5})(?!\d)/.exec(s);
+    if (m) {
+      if (/^20/.test(m[1])) { return Number(m[1]) < 20200 ? "2A" : "2B"; }
+      code = /^97/.test(m[1]) ? m[1].slice(0, 3) : m[1].slice(0, 2);
+      return DEPARTEMENTS[code] ? code : null;
+    }
+    m = /(?:^|[^0-9a-z])(97[1-6]|2[ab]|\d{1,3})(?![0-9a-z])/i.exec(s);
+    if (m) {
+      code = m[1].toUpperCase();
+      if (/^\d+$/.test(code)) { code = code.length === 3 && code.charAt(0) === "0" ? code.slice(1) : code.length === 1 ? "0" + code : code; }
+      if (DEPARTEMENTS[code]) { return code; }
+    }
+    var trouve = Object.keys(depParNom).filter(function (k) { return k === cleNom(s.replace(/\(.*\)|[\d]+/g, " ")); })[0];
+    return trouve ? depParNom[trouve] : null;
+  }
+
+  // Tranches : liste de seuils croissants. Entiers : « 5 à 9 » ; sinon « 5 – 10 ». La dernière tranche est ouverte.
+  function lireBornes(t) {
+    var l = (Array.isArray(t) ? t : String(t || "").split(/[;\s\n]+/)).map(function (x) { return Number(String(x).replace(",", ".")); }).filter(function (x, i) { return isFinite(x) && String(t).trim() !== ""; });
+    l.sort(function (a, b) { return a - b; });
+    return l.filter(function (x, i) { return !i || x !== l[i - 1]; });
+  }
+  function libelleTranche(b, i) {
+    if (i < 0) { return "moins de " + format(b[0]); }
+    if (i === b.length - 1) { return format(b[i]) + " et plus"; }
+    var entiers = b.every(function (x) { return x % 1 === 0; });
+    if (!entiers) { return format(b[i]) + " à moins de " + format(b[i + 1]); }
+    return b[i + 1] - b[i] === 1 ? format(b[i]) : format(b[i]) + " à " + format(b[i + 1] - 1);
+  }
+  // Seuils proposés d'après les valeurs : 6 à 9 tranches rondes, la dernière regroupe les valeurs isolées.
+  function proposerBornes(valeurs) {
+    var v = valeurs.filter(function (x) { return x !== null && isFinite(x); }).sort(function (a, b) { return a - b; });
+    if (!v.length) { return []; }
+    var bas = v[0], haut = v[Math.min(v.length - 1, Math.floor(v.length * 0.95))];
+    if (haut === bas) { haut = v[v.length - 1]; }
+    if (haut === bas) { return [bas]; }
+    var brut = (haut - bas) / 7, p = Math.pow(10, Math.floor(Math.log(brut) / Math.LN10)), pas = [1, 2, 5, 10].map(function (k) { return k * p; }).filter(function (k) { return k >= brut * 0.75; })[0] || 10 * p;
+    if (v.every(function (x) { return x % 1 === 0; }) && pas < 1) { pas = 1; }
+    var d = Math.floor(bas / pas) * pas, out = [];
+    for (var x = d, n = 0; x <= haut && n < 12; x += pas, n++) { out.push(Math.round(x * 1e6) / 1e6); }
+    return out;
+  }
+
   function clesAxe(r, axe, colonnes) {
+    if (axe.territoire === "departement") {
+      var dep = departement(r[axe.colonne]);
+      return [dep ? { cle: dep, libelle: DEPARTEMENTS[dep] } : { cle: "~", libelle: "Non reconnu" }];
+    }
+    if (axe.bornes && axe.bornes.length) {
+      var nb = nombre(r[axe.colonne]);
+      if (nb === null) { return [{ cle: "~", libelle: VIDE }]; }
+      var iB = -1;
+      axe.bornes.forEach(function (x, i) { if (nb >= x) { iB = i; } });
+      return [{ cle: iB, libelle: libelleTranche(axe.bornes, iB) }];
+    }
     var type = (colonnes[axe.colonne] || {}).type;
     if (famille(type) === "date") { return [regrouperDate(r[axe.colonne], axe.pas || "mois", axe.moisDebut)]; }
     if (famille(type) === "nombre" && axe.tranche > 0) {
@@ -310,7 +375,7 @@
       return agreger(toutes, mesures[0], colonnes, ctx) || 0;
     }
     var famAxe = famille((colonnes[axe.colonne] || {}).type);
-    var tri = axe.tri || (famAxe === "date" || (famAxe === "nombre" && axe.tranche > 0) ? "cle" : "valeur-desc");
+    var tri = axe.tri || (famAxe === "date" || (famAxe === "nombre" && (axe.tranche > 0 || axe.bornes)) ? "cle" : "valeur-desc");
     var choix = ordreChoix(colonnes, axe.colonne);
     cats.forEach(function (g) { g.total = total(g); });
     cats.sort(function (a, b) {
@@ -482,6 +547,7 @@
     VIDE: VIDE, FONCTIONS: FONCTIONS, OPERATEURS: OPERATEURS, PERIODES: PERIODES, PAS_DATE: PAS_DATE,
     famille: famille, estVide: estVide, cles: cles, nombre: nombre, bornes: bornes, regrouperDate: regrouperDate,
     formatDate: formatDate, verifier: verifier, filtrer: filtrer, agreger: agreger, grouper: grouper,
-    croiser: croiser, croiserMesures: croiserMesures, libelleMesure: libelleMesure, format: format, clesAxe: clesAxe
+    croiser: croiser, croiserMesures: croiserMesures, libelleMesure: libelleMesure, format: format, clesAxe: clesAxe,
+    departement: departement, DEPARTEMENTS: DEPARTEMENTS, lireBornes: lireBornes, proposerBornes: proposerBornes, libelleTranche: libelleTranche
   };
 })(typeof window !== "undefined" ? window : globalThis);
